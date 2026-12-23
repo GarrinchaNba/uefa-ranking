@@ -1,6 +1,6 @@
 # Quickstart and Validation: UEFA Club Rankings
 
-The application provides global club and association rankings for selectable seasons `2023-24` and `2026-27`, with expanded club and association details. Historical coefficient inputs are synthetic and not verified UEFA data; active-season values remain provisional and incomplete inputs are shown as partial or unavailable.
+By default the application loads the offline openfootball 2024/25 match archive. These historical observations are incomplete, non-official and unverified, not live UEFA data. Club and association coefficients, rankings, association membership and missing seasons are unavailable; expanding a club shows its unratified match scores, not calculated points. Awarded matches remain unknown until their status is reconciled. Source names and country labels have not been reconciled to authoritative club or UEFA association identities.
 
 ## Prerequisites
 
@@ -18,15 +18,24 @@ npm test
 npm run dev
 ```
 
-`npm run dev` starts the backend and Vite frontend together. The Vite server proxies `/api` requests to the backend. Mock data is fixed, synthetic where historical, and explicitly labelled; it is not live or verified UEFA data.
+`npm run dev` starts the backend and Vite frontend together. The Vite server proxies `/api` requests to the backend. Real mode reads the local CSV, without network access or a fallback to fixtures. To switch modes for subsequent launches, add these aliases to `~/.bash_aliases`, then run `source ~/.bash_aliases`:
+
+```bash
+alias uefa-real='export UEFA_DATA_MODE=real'
+alias uefa-fake='export UEFA_DATA_MODE=fake'
+```
+
+Run `uefa-real` or `uefa-fake`, then restart `npm run dev` (or the backend) to apply the selected mode. `uefa-real` is the default when `UEFA_DATA_MODE` is unset. `uefa-fake` selects the fixed synthetic fixture for seasons `2023-24` and `2026-27`; it is not verified UEFA data. Invalid mode values fail explicitly. Browser regression tests explicitly use fake mode.
 
 ## Current validation scope
 
-`npm run build` type-checks and builds the contracts, backend, and frontend. `npm test` runs shared contract, backend, and frontend tests, including club/association scoring, ranking, API and view. `npm run test:e2e` runs the smoke, cross-ranking, responsive, theme and accessibility journeys in Chromium, Firefox and Brave. Install Playwright's Chromium and Firefox with `npx playwright install chromium firefox`, then install Brave; set `PLAYWRIGHT_BRAVE_PATH` if its executable is not at `/usr/bin/brave-browser` or `/usr/bin/brave`. Some Linux installations may additionally require Playwright's system dependencies.
+`npm run build` type-checks and builds the contracts, backend, and frontend. `npm test` runs shared contract, backend, and frontend tests, including club/association scoring, ranking, API and view. `npm run test:e2e` runs the synthetic smoke, cross-ranking, responsive, theme and accessibility journeys in Chromium, Firefox and Brave. Run `UEFA_E2E_DATA_MODE=real npm run test:e2e -w frontend -- historical.e2e.spec.ts` for the historical-data browser journey. Browser tests start their own server and require ports 3000 and 5173 to be free. Install Playwright's Chromium and Firefox with `npx playwright install chromium firefox`, then install Brave; set `PLAYWRIGHT_BRAVE_PATH` if its executable is not at `/usr/bin/brave-browser` or `/usr/bin/brave`. Some Linux installations may additionally require Playwright's system dependencies.
 
 The API response shapes and error conditions are specified in [contracts/api.md](contracts/api.md), the domain states in [data-model.md](data-model.md), and the visual direction in [ui-design.md](ui-design.md). Synthetic MVP acceptance journeys and responsive/theme behavior are covered by unit, API and browser tests; official-data verification remains open.
 
-## Implemented MVP journey
+## Implemented synthetic MVP journey
+
+Select `uefa-fake` before following this fixture-based journey.
 
 1. Open the club ranking; confirm the active season, five labelled contributions, global rank, movement, mock/provisional status and synthetic-assumption disclosure.
 2. Switch to Countries; confirm the selected season is retained, five association contributions are shown, and incomplete competitors prevent definitive active ranks.
@@ -41,7 +50,7 @@ Real-data reconstruction and official UEFA coefficient comparisons remain open i
 
 ### Phase 10 evidence and fixture inputs
 
-The current provider is synthetic. To finish the competition-detail work, provide attributable season- and competition-specific round/leg and matchday schedules, plus the rules and placement for each applicable bonus and adjustment. Implement those in `backend/src/providers/fixtures/mock-snapshot.ts` under `detailSchedules`, with schedule provenance represented in `packages/contracts/src/ranking-domain.ts` before claiming the format is verified. Current generic bonus columns are placeholders.
+The synthetic provider remains available for the fixture-based MVP. To finish the competition-detail work, provide attributable season- and competition-specific round/leg and matchday schedules, plus the rules and placement for each applicable bonus and adjustment. Implement those in `backend/src/providers/fixtures/mock-snapshot.ts` under `detailSchedules`, with schedule provenance represented in `packages/contracts/src/ranking-domain.ts` before claiming the format is verified. Current generic bonus columns are placeholders.
 
 For each covered club, supply season membership and competition participation, match opponents, dates or slot identity, result/status and source, club-point awards and their rule/source, and evidence of elimination when known. The corresponding fixture structures are `clubSeasons`, `participations`, `games`, `clubAwards`, `detailGameSlots`, `detailAwardSlots`, and `detailEliminations` in `backend/src/providers/fixtures/mock-snapshot.ts`. Unknown or incomplete evidence must remain unknown; do not enter fabricated results or assume elimination. The applicable category-specific scoring evidence and rules belong in `backend/src/domain/rules/`, while the provider boundary and constraints live in `packages/contracts/src/ranking-domain.ts`.
 

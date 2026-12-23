@@ -26,7 +26,8 @@ export function DataStatus({ dataStatus, error, loading = false }: DataStatusPro
     return null;
   }
 
-  const modeLabel = dataStatus.mode === 'mock' ? 'Mock data' : 'Live data';
+  const modeLabel = dataStatus.mode === 'mock' ? 'Mock data'
+    : dataStatus.mode === 'historical' ? 'Historical data' : 'Live data';
 
   return (
     <div aria-label="Data status" aria-live="polite" className="data-status">

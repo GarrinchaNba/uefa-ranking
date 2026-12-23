@@ -9,7 +9,7 @@ function decimalToMilli(value: string): bigint {
 }
 
 export const DataStatusSchema = z.object({
-  mode: z.enum(['mock', 'live']),
+  mode: z.enum(['mock', 'historical', 'live']),
   quality: z.enum(['current', 'stale', 'partial', 'unavailable']),
   source: z.string().min(1),
   lastSuccessfulUpdate: z.iso.datetime().nullable(),

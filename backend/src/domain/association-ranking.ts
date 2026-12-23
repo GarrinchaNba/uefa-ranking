@@ -147,8 +147,10 @@ export function associationRanking(
   return {
     season: seasons[4],
     seasons,
-    provisional: seasonId === snapshot.activeSeasonId,
-    explanation: 'Association coefficients are sums of the association-season inputs. Synthetic fixture values are illustrative; missing seasons and ranks remain unavailable.',
+    provisional: seasonId === snapshot.activeSeasonId && options.dataStatus.mode !== 'historical',
+    explanation: options.dataStatus.mode === 'mock'
+      ? 'Association coefficients are sums of the association-season inputs. Synthetic fixture values are illustrative; missing seasons and ranks remain unavailable.'
+      : 'Association membership, divisors and coefficients are not established by the historical match archive.',
     associations,
     dataStatus: options.dataStatus,
   };

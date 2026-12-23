@@ -3,6 +3,8 @@ import { existsSync } from 'node:fs';
 
 const braveExecutable = process.env.PLAYWRIGHT_BRAVE_PATH
   ?? ['/usr/bin/brave-browser', '/usr/bin/brave'].find(existsSync);
+const dataMode = process.env.UEFA_E2E_DATA_MODE ?? 'fake';
+if (dataMode !== 'fake' && dataMode !== 'real') throw new Error('Invalid UEFA_E2E_DATA_MODE');
 
 if (!braveExecutable || !existsSync(braveExecutable)) {
   throw new Error(
@@ -27,8 +29,9 @@ export default defineConfig({
   ],
   webServer: {
     command: 'npm run dev --prefix ..',
+    env: { UEFA_DATA_MODE: dataMode },
     url: 'http://127.0.0.1:5173',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });

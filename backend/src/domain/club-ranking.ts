@@ -125,8 +125,10 @@ export function clubRanking(
   return {
     season: seasons[4],
     seasons,
-    provisional: seasonId === snapshot.activeSeasonId,
-    explanation: 'Synthetic MVP ranking. Numeric assumptions are provisional and disclosed below; this is not a verified UEFA ranking.',
+    provisional: seasonId === snapshot.activeSeasonId && options.dataStatus.mode !== 'historical',
+    explanation: options.dataStatus.mode === 'mock'
+      ? 'Synthetic MVP ranking. Numeric assumptions are provisional and disclosed below; this is not a verified UEFA ranking.'
+      : 'Historical match observations are incomplete and unverified; coefficients and ranks are unavailable without sufficient evidence.',
     clubs,
     dataStatus: options.dataStatus,
   };

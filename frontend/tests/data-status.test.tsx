@@ -44,6 +44,17 @@ describe('data status presentation', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('The provider is unavailable');
   });
 
+  it('distinguishes partial historical observations from live data', () => {
+    render(<DataStatus dataStatus={{
+      mode: 'historical', quality: 'partial',
+      source: 'Openfootball archive; non-official and unverified', lastSuccessfulUpdate: null,
+    }} />);
+    expect(screen.getByText('Historical data')).toBeVisible();
+    expect(screen.getByText('Partial data')).toBeVisible();
+    expect(screen.getByText(/non-official and unverified/)).toBeVisible();
+    expect(screen.queryByText('Live data')).not.toBeInTheDocument();
+  });
+
   it('distinguishes all live quality states and preserves the machine-readable update time', () => {
     const { rerender } = render(<DataStatus dataStatus={{
       mode: 'live',

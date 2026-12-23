@@ -68,7 +68,7 @@ export function scoreClubSeason(
     };
   }
   const scoringRule = getClubScoringRule(snapshot, seasonId);
-  if (!scoringRule) {
+  if (!scoringRule && record.provenance !== 'source') {
     return {
       club: { id: club.id, name: club.name }, participation: record.participation, competitions: [],
       entries: [], total: null, status: 'missing',
@@ -97,7 +97,7 @@ export function scoreClubSeason(
         id: award?.id ?? `detail-${game.id}-${clubId}`, competition: competition ?? { id: game.competitionId, name: game.competitionId },
         round: stage ? { id: stage.id, label: stage.label, order: stage.order } : null,
         game: null, kind: 'match', status: 'unknown', points: null,
-        ruleId: award?.ruleId ?? scoringRule.id, sourceId: award?.sourceId ?? game.id,
+        ruleId: award?.ruleId ?? scoringRule?.id ?? 'unverified-rule', sourceId: award?.sourceId ?? game.id,
         label: 'Competition or round information unavailable',
       });
       continue;
@@ -113,7 +113,7 @@ export function scoreClubSeason(
       competition: { id: competition.id, name: competition.name },
       round: { id: stage.id, label: stage.label, order: stage.order },
       game: detailGame, kind: 'match' as const,
-      ruleId: award?.ruleId ?? scoringRule.id,
+      ruleId: award?.ruleId ?? scoringRule?.id ?? 'unverified-rule',
       sourceId: award?.sourceId ?? game.id,
     };
     if (game.status !== 'ratified' || game.homeScore === null || game.awayScore === null) {
@@ -122,6 +122,8 @@ export function scoreClubSeason(
         ...common, status: pending ? 'pending' : 'unknown', points: null,
         label: pending ? 'Pending match result' : 'Unratified or unknown match result',
       });
+    } else if (!scoringRule) {
+      entries.push({ ...common, status: 'unknown', points: null, label: 'Scoring rules are unavailable' });
     } else if (scoringRule.excludedStageGroups.includes(stage.group)) {
       entries.push({ ...common, status: 'inapplicable', points: null, label: 'No club match points apply in this stage' });
     } else if (scoringRule.support === 'provisional'
@@ -139,7 +141,7 @@ export function scoreClubSeason(
     }
   }
 
-  for (const award of snapshot.clubAwards.filter((entry) => entry.clubId === clubId
+  for (const award of snapshot.clubAwards.filter((entry) => scoringRule && entry.clubId === clubId
     && entry.seasonId === seasonId && entry.kind !== 'match')) {
     const competition = competitions.get(award.competitionId);
     const stage = award.stageId === null ? null : stages.get(award.stageId);
@@ -180,12 +182,14 @@ export function scoreClubSeason(
   const hasUnknown = entries.some((entry) => entry.status === 'unknown');
   const hasPending = entries.some((entry) => entry.status === 'pending');
   const reconciles = record.points !== null && decimalToMilli(record.points) === decimalToMilli(total);
-  const isComplete = scoringRule.support === 'verified'
+  const isComplete = scoringRule?.support === 'verified'
     && record.detailStatus === 'available' && record.status === 'complete'
     && !hasUnknown && !hasPending && reconciles;
-  const status: DetailStatus = isComplete ? 'complete'
+  const status: DetailStatus = !scoringRule ? 'missing' : isComplete ? 'complete'
     : entries.length === 0 && record.status === 'missing' ? 'missing' : 'partial';
-  const explanation = scoringRule.support === 'provisional'
+  const explanation = !scoringRule
+    ? 'Historical match observations are not UEFA-ratified; scoring rules and season points are unavailable.'
+    : scoringRule.support === 'provisional'
     ? 'Match points use a provisional same-format season rule, not independently verified UEFA regulations; season details are partial.'
     : status === 'complete'
     ? 'All available season entries reconcile to the season total.'
@@ -196,5 +200,5 @@ export function scoreClubSeason(
         : 'Season details are partial or incomplete; the displayed value is the known subtotal.';
 
   return { club: { id: club.id, name: club.name }, participation: record.participation,
-    competitions: competitionsForSeason, entries, total, status, explanation };
+    competitions: competitionsForSeason, entries, total: scoringRule ? total : null, status, explanation };
 }

@@ -77,7 +77,7 @@ test('keeps every ranking value and detail reachable without page-level horizont
 
 test('supports keyboard operation, touch-sized controls, and contrast in both themes', async ({ page }) => {
   await page.goto('/');
-  const season = page.getByRole('combobox', { name: 'Season' });
+  const season = page.getByRole('combobox', { name: 'Season', exact: true });
   const themeToggle = page.getByRole('button', { name: 'Use light theme' });
   const sortButton = page.getByRole('button', { name: '2022/23 contribution' });
   for (const control of [season, themeToggle, sortButton]) {
@@ -102,7 +102,7 @@ test('supports keyboard operation, touch-sized controls, and contrast in both th
   await page.setViewportSize({ width: 320, height: 900 });
   await page.goto('/');
   for (const control of [
-    page.getByRole('combobox', { name: 'Season' }),
+    page.getByRole('combobox', { name: 'Season', exact: true }),
     page.getByRole('combobox', { name: 'Sort by season contribution' }),
     page.getByRole('button', { name: 'Use light theme' }),
     page.getByRole('button', { name: 'Sort ascending' }),

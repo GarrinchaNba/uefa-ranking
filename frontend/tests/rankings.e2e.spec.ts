@@ -5,7 +5,7 @@ test('covers club and association rankings, details, sorting, history, and keybo
   await expect(page.getByRole('heading', { name: 'Global club ranking' })).toBeVisible();
   await expect(page.getByText('Mock data', { exact: true })).toBeVisible();
 
-  const season = page.getByRole('combobox', { name: 'Season' });
+  const season = page.getByRole('combobox', { name: 'Season', exact: true });
   await expect(season.locator('option')).toHaveText(['2023/24', '2026/27']);
   const clubTable = page.getByRole('table');
   for (const label of ['2022/23', '2023/24', '2024/25', '2025/26', '2026/27']) {
