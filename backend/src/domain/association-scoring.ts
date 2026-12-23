@@ -25,7 +25,10 @@ function expectedMatchPoints(
     || game.homeScore === null || game.awayScore === null || award.status !== 'awarded') return null;
   const clubScore = award.clubId === game.homeClubId ? game.homeScore : game.awayScore;
   const opponentScore = award.clubId === game.homeClubId ? game.awayScore : game.homeScore;
-  const qualifying = /qualifying|play-?off/i.test(stage.group);
+  const qualifying = ['qualifying', 'qualifying-play-off'].includes(stage.group);
+  const mainStage = ['group-stage', 'league-phase', 'knockout-play-off', 'knockout-phase-play-off',
+    'round-of-16', 'quarter-final', 'semi-final', 'final'].includes(stage.group);
+  if (!qualifying && !mainStage) return null;
   const win = qualifying ? '1' : '2';
   const draw = qualifying ? '0.5' : '1';
   return clubScore > opponentScore ? win : clubScore === opponentScore ? draw : '0';
@@ -106,7 +109,7 @@ export function scoreAssociationSeason(
   const reason = !supported ? 'Association scoring rules are unsupported for this season'
     : record === undefined ? 'Association season divisor and award coverage are unavailable'
     : divisor === null ? 'Association divisor is unavailable or unverified'
-    : !awardsReconcileWithRules ? 'An attributed match award disagrees with the verified scoring rule'
+    : !awardsReconcileWithRules ? 'An attributed match award disagrees with the applicable scoring rule'
     : provisional ? 'Association match points use a provisional same-format season rule, not independently verified UEFA regulations'
     : !allAwardsKnown ? 'One or more association awards are pending or unknown'
     : record.awardStatus !== 'available' ? 'Association award coverage is incomplete'

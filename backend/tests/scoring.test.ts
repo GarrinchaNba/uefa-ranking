@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { RankingSnapshot } from '@uefa-ranking/contracts';
 import { scoreClubSeason } from '../src/domain/scoring.js';
 import { mockSnapshot } from '../src/providers/fixtures/mock-snapshot.js';
 
@@ -47,7 +48,7 @@ describe('versioned club scoring', () => {
   });
 
   it.each(['2022-23', '2025-26'])('labels inferred %s match points as provisional', (seasonId) => {
-    const snapshot = structuredClone(mockSnapshot);
+    const snapshot: RankingSnapshot = structuredClone(mockSnapshot);
     snapshot.clubSeasons.find((entry) => entry.clubId === 'albion-rovers'
       && entry.seasonId === seasonId)!.detailStatus = 'available';
     const game = snapshot.games.find((entry) => entry.id === 'ucl-match-1')!;
@@ -56,6 +57,9 @@ describe('versioned club scoring', () => {
     expect(result.entries.find((entry) => entry.game?.id === game.id)?.points).toBe('2');
     expect(result.status).toBe('partial');
     expect(result.explanation).toMatch(/provisional.*not independently verified/i);
+    snapshot.stages.find((entry) => entry.id === game.stageId)!.group = 'unknown-round';
+    expect(scoreClubSeason(snapshot, 'albion-rovers', seasonId).entries.find((entry) => entry.game?.id === game.id))
+      .toMatchObject({ status: 'unknown', points: null });
     snapshot.ruleSupport.find((entry) => entry.seasonId === seasonId)!.clubScoring = 'unsupported';
     expect(scoreClubSeason(snapshot, 'albion-rovers', seasonId)).toMatchObject({ total: null, status: 'missing' });
   });

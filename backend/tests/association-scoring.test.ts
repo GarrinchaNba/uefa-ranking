@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { RankingSnapshot } from '@uefa-ranking/contracts';
 import { scoreAssociationSeason } from '../src/domain/association-scoring.js';
 import { mockSnapshot } from '../src/providers/fixtures/mock-snapshot.js';
 
@@ -39,6 +40,23 @@ describe('association season scoring', () => {
       && entry.associationId === 'island')!.points = '1';
     expect(scoreAssociationSeason(snapshot, 'island', '2026-27'))
       .toMatchObject({ points: null, coefficient: null, status: 'missing' });
+  });
+
+  it('uses full association match points for knockout play-offs and leaves unknown stages unknown', () => {
+    const snapshot: RankingSnapshot = structuredClone(mockSnapshot);
+    const game = snapshot.games.find((entry) => entry.id === 'uecl-qualifier-1')!;
+    game.homeScore = 1;
+    game.awayScore = 1;
+    game.stageId = 'stage-2026-27-conference-league-knockout-phase-play-off';
+    const awards = snapshot.associationAwards.filter((entry) => entry.gameId === game.id);
+    for (const award of awards) {
+      award.stageId = game.stageId;
+      award.points = '1';
+    }
+    expect(scoreAssociationSeason(snapshot, 'island', '2026-27'))
+      .toMatchObject({ points: '1', coefficient: '1', status: 'partial' });
+    snapshot.stages.find((entry) => entry.id === game.stageId)!.group = 'unknown-round';
+    expect(scoreAssociationSeason(snapshot, 'island', '2026-27').reason).toMatch(/unknown/i);
   });
 
   it('counts a transferred club once across competitions and applies the verified divisor exception', () => {

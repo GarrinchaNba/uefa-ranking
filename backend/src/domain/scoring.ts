@@ -124,6 +124,9 @@ export function scoreClubSeason(
       });
     } else if (scoringRule.excludedStageGroups.includes(stage.group)) {
       entries.push({ ...common, status: 'inapplicable', points: null, label: 'No club match points apply in this stage' });
+    } else if (scoringRule.support === 'provisional'
+      && !['group-stage', 'league-phase', 'round-of-16', 'quarter-final', 'semi-final', 'final'].includes(stage.group)) {
+      entries.push({ ...common, status: 'unknown', points: null, label: 'Match points for this stage are not established' });
     } else {
       const clubScore = game.homeClubId === clubId ? game.homeScore : game.awayScore;
       const opponentScore = game.homeClubId === clubId ? game.awayScore : game.homeScore;
