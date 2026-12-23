@@ -140,8 +140,11 @@ describe('deterministic mock provider', () => {
     expect(snapshot.ruleSupport.find(({ seasonId }) => seasonId === '2021-22'))
       .toMatchObject({ clubScoring: 'verified', associationScoring: 'verified', ranking: 'unsupported',
         sourceId: 'user-supplied-uefa-2021-22' });
-    expect(snapshot.ruleSupport.find(({ seasonId }) => seasonId === '2025-26'))
-      .toMatchObject({ clubScoring: 'unsupported', associationScoring: 'unsupported', ranking: 'unsupported' });
+    for (const seasonId of ['2022-23', '2025-26']) {
+      expect(snapshot.ruleSupport.find((rule) => rule.seasonId === seasonId))
+        .toMatchObject({ clubScoring: 'provisional', associationScoring: 'provisional',
+          ranking: 'unsupported', sourceId: 'same-format-inference-pending-verification' });
+    }
     expect(snapshot.ruleSupport.find(({ seasonId }) => seasonId === '2026-27'))
       .toMatchObject({ clubScoring: 'verified', associationScoring: 'verified', ranking: 'verified' });
     expect(snapshot.clubSeasons.find((record) =>
