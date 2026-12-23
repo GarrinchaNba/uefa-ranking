@@ -271,7 +271,7 @@ export function ClubRanking({ availableSeasons, selectedSeasonId, onSelectedSeas
                         <th scope="row">
                           <span className="block">{club.name}</span>
                         </th>
-                        <td>{club.association?.name ?? 'Unknown'}</td>
+                        <td>{club.association?.name ?? <span aria-label="Unknown association">-</span>}</td>
                         {club.contributions.map((contribution) => (
                           <td key={contribution.seasonId}>
                             {contribution.points ?? 'Unavailable'}
@@ -308,7 +308,7 @@ export function ClubRanking({ availableSeasons, selectedSeasonId, onSelectedSeas
                       <h3><button className="card-row-toggle" type="button" aria-expanded={expanded.has(`card:${club.clubId}`)}
                         aria-controls={expanded.has(`card:${club.clubId}`) ? `club-details-${club.clubId}-card` : undefined}
                         onClick={() => toggle(`card:${club.clubId}`)}>{club.name}</button></h3>
-                      <p>{club.association?.name ?? 'Unknown association'}</p>
+                      <p>{club.association?.name ?? <span aria-label="Unknown association">-</span>}</p>
                     </div>
                     <div className="ranking-card-rank">
                       <strong>{club.rank ?? '—'}</strong>

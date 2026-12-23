@@ -2,6 +2,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ClubRanking } from '../src/components/ClubRanking.js';
+import { CompetitionDetailsTable } from '../src/components/CompetitionDetailsTable.js';
 
 const dataStatus = { mode: 'mock', quality: 'partial', source: 'Test fixture', lastSuccessfulUpdate: null };
 const seasons = [
@@ -51,6 +52,32 @@ afterEach(() => {
 });
 
 describe('club detail expansion', () => {
+  it('renders unknown cells and unknown match points as accessible dashes', async () => {
+    const user = userEvent.setup();
+    const competition = { id: 'conference-league' as const, name: 'UEFA Conference League' };
+    render(<CompetitionDetailsTable table={{
+      competition, scheduleStatus: 'available', emptyMessage: null,
+      columns: [
+        { id: 'empty', short: 'M1', label: 'Matchday 1', kind: 'match' },
+        { id: 'game', short: 'M2', label: 'Matchday 2', kind: 'match' },
+      ],
+      rows: [{ clubId: 'meadow-fc', name: 'Meadow FC', cells: [
+        { slotId: 'empty', state: 'unknown', entries: [] },
+        { slotId: 'game', state: 'unknown', entries: [{
+          id: 'match', competition, round: null, kind: 'match', status: 'unknown', points: null,
+          ruleId: 'unverified', sourceId: 'source', label: 'Unratified result',
+          game: { id: 'game', status: 'completed', homeClub: { id: 'meadow-fc', name: 'Meadow FC' },
+            awayClub: { id: 'rival-fc', name: 'Rival FC' }, homeScore: 2, awayScore: 1 },
+        }] },
+      ] }],
+    }} />);
+    expect(screen.getByLabelText('Unknown')).toHaveTextContent('-');
+    const match = screen.getByLabelText('Unknown points for Meadow FC vs Rival FC');
+    expect(match).toHaveTextContent('-');
+    await user.click(match);
+    expect(screen.getByText(/Meadow FC 2–1 Rival FC/)).toBeVisible();
+  });
+
   it('supports keyboard expansion and distinguishes bonus, awarded match and pending result entries', async () => {
     const competition = { id: 'conference-league', name: 'UEFA Conference League' };
     const bonus = { id: 'goal', competition,

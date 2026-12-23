@@ -11,10 +11,11 @@ test('displays historical observations without claiming live rankings', async ({
     has: page.getByRole('rowheader', { name: 'BSC Young Boys', exact: true }),
   });
   await expect(row).toContainText('Unavailable');
+  await expect(row.getByLabel('Unknown association')).toHaveText('-');
   await row.click();
   const detail = page.getByRole('region', { name: 'BSC Young Boys 2024-25 season details' });
   await expect(detail).toContainText('Season points: Unavailable');
-  await detail.getByText('Unknown', { exact: true }).first().click();
+  await detail.getByLabel('Unknown points for BSC Young Boys vs Aston Villa FC').click();
   await expect(detail).toContainText('BSC Young Boys 0–3 Aston Villa FC');
   await page.getByRole('tab', { name: 'Countries' }).click();
   await expect(page.getByText('No associations are available for this five-season period.')).toBeVisible();

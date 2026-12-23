@@ -30,12 +30,16 @@ export function CompetitionDetailsTable({ table, subtotal }: Props) {
               <th scope="row">{row.name}</th>
               {row.cells.map((cell) => <td key={cell.slotId} className={`detail-cell detail-cell-${cell.state}`}>
                 {cell.entries.length === 0
-                  ? <span>{cell.state === 'eliminated' ? 'Eliminated' : 'Unknown'}</span>
+                  ? cell.state === 'eliminated' ? <span>Eliminated</span> : <span aria-label="Unknown">-</span>
                   : cell.entries.map((entry) => <details key={entry.id}>
-                    <summary>{entry.status === 'awarded' ? `${entry.points} points`
+                    <summary aria-label={entry.status === 'unknown'
+                      ? entry.game
+                        ? `Unknown points for ${entry.game.homeClub.name} vs ${entry.game.awayClub.name}`
+                        : `Unknown points for ${entry.label}`
+                      : undefined}>{entry.status === 'awarded' ? `${entry.points} points`
                       : entry.status === 'pending' ? 'Pending'
                         : entry.status === 'inapplicable' ? 'Not scored'
-                          : 'Unknown'}</summary>
+                          : '-'}</summary>
                     <div>{entry.kind === 'match' ? 'Match' : entry.kind === 'bonus' ? 'Bonus' : 'Adjustment'}: {entry.label}
                       {entry.game && <span> ({entry.game.homeClub.name} {entry.game.homeScore ?? '–'}–{entry.game.awayScore ?? '–'} {entry.game.awayClub.name})</span>}
                       <span className="detail-provenance"> Rule: {entry.ruleId}; source: {entry.sourceId}</span>

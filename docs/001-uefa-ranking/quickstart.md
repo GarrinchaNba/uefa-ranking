@@ -1,6 +1,6 @@
 # Quickstart and Validation: UEFA Club Rankings
 
-By default the application loads the offline openfootball 2024/25 match archive. These historical observations are incomplete, non-official and unverified, not live UEFA data. Club and association coefficients, rankings, association membership and missing seasons are unavailable; expanding a club shows its unratified match scores, not calculated points. Awarded matches remain unknown until their status is reconciled. Source names and country labels have not been reconciled to authoritative club or UEFA association identities.
+By default the application loads the offline openfootball 2024/25 match archive. These historical observations are incomplete, non-official and unverified, not live UEFA data. Club and association coefficients, rankings, association membership and missing seasons are unavailable; expanding a club shows its unratified match scores, not calculated points. Unknown association and detail-cell values appear as `-`; detail entries remain expandable. Awarded matches remain unknown until their status is reconciled. Source names and country labels have not been reconciled to authoritative club or UEFA association identities.
 
 ## Prerequisites
 
