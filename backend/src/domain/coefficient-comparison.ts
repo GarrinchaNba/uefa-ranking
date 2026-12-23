@@ -21,7 +21,8 @@ export type CoefficientReference = CoefficientObservation & {
 export type CoefficientComparison =
   | { state: 'unavailable'; reason: string }
   | { state: 'incomparable'; reason: string }
-  | { state: 'match' | 'different'; authority: CoefficientReference['authority']; source: string };
+  | { state: 'match' | 'different'; authority: CoefficientReference['authority']; source: string;
+      precision: CoefficientReference['precision'] };
 
 const DECIMAL = /^(0|[1-9]\d*)(\.\d{1,3})?$/;
 const MEASURES: Measure[] = ['club-season', 'association-season', 'club-five-season', 'association-five-season'];
@@ -55,5 +56,6 @@ export function compareCoefficient(
     state: observed === expected ? 'match' : 'different',
     authority: reference.authority,
     source: reference.source,
+    precision: reference.precision,
   };
 }

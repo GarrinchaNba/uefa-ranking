@@ -14,9 +14,9 @@ const observation = {
 describe('coefficient comparison', () => {
   it('distinguishes a third-party match from UEFA verification and detects differences', () => {
     expect(compareCoefficient(observation, reference))
-      .toEqual({ state: 'match', authority: 'third-party', source: 'synthetic-reference' });
+      .toEqual({ state: 'match', authority: 'third-party', source: 'synthetic-reference', precision: 3 });
     expect(compareCoefficient({ ...observation, value: '12.346' }, reference))
-      .toEqual({ state: 'different', authority: 'third-party', source: 'synthetic-reference' });
+      .toEqual({ state: 'different', authority: 'third-party', source: 'synthetic-reference', precision: 3 });
     expect(compareCoefficient(observation, { ...reference, authority: 'uefa' }))
       .toMatchObject({ state: 'match', authority: 'uefa' });
   });
@@ -33,7 +33,8 @@ describe('coefficient comparison', () => {
   });
 
   it('uses the reference precision without rounding and rejects malformed values', () => {
-    expect(compareCoefficient({ ...observation, value: '12.349' }, { ...reference, precision: 2 }).state).toBe('match');
+    expect(compareCoefficient({ ...observation, value: '12.349' }, { ...reference, precision: 2 }))
+      .toMatchObject({ state: 'match', precision: 2 });
     expect(compareCoefficient({ ...observation, value: '12.350' }, { ...reference, precision: 2 }).state).toBe('different');
     expect(compareCoefficient({ ...observation, value: '12.0009' }, reference).state).toBe('incomparable');
     expect(compareCoefficient(observation, { ...reference, source: '' }).state).toBe('incomparable');
