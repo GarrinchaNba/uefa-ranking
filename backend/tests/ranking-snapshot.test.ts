@@ -19,6 +19,10 @@ const snapshot = {
     { id: 'champions-league', name: 'Champions League' },
     { id: 'europa-league', name: 'Europa League' },
   ],
+  detailSchedules: [],
+  detailGameSlots: [],
+  detailAwardSlots: [],
+  detailEliminations: [],
   stages: [],
   games: [],
   clubSeasons: [{

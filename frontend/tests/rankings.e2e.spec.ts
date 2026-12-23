@@ -17,14 +17,17 @@ test('covers club and association rankings, details, sorting, history, and keybo
   await expect(clubTable.getByText(/\(applied\)$/).first()).toBeVisible();
   await expect(clubTable.getByText(/\(not applied\)$/).first()).toBeVisible();
 
-  const albionRovers = clubTable.getByRole('row', { name: /Albion Rovers/ });
+  const albionRovers = clubTable.locator('tr.ranking-row').filter({
+    has: page.getByRole('rowheader', { name: 'Albion Rovers', exact: true }),
+  });
   const rankBeforeSort = await albionRovers.locator('td').first().textContent();
   await clubTable.getByRole('button', { name: '2022/23 contribution' }).click();
   await expect(clubTable.getByRole('row', { name: /Albion Rovers/ }).locator('td').first())
     .toHaveText(rankBeforeSort ?? '');
 
-  await page.getByRole('button', { name: 'Show season details for Albion Rovers' }).focus();
+  await albionRovers.focus();
   await page.keyboard.press('Enter');
+  await expect(albionRovers).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByRole('region', { name: 'Albion Rovers 2026-27 season details' })).toContainText('Season points:');
 
   await season.selectOption('2023-24');
@@ -47,13 +50,16 @@ test('covers club and association rankings, details, sorting, history, and keybo
     .toHaveText(historicalRank ?? '');
 
   await season.selectOption('2026-27');
-  const albion = associationTable.getByRole('row', { name: /^.*Albion/ });
-  await albion.getByRole('button', { name: 'Show competition details for Albion' }).click();
+  const albion = associationTable.locator('tr.ranking-row').filter({
+    has: page.getByRole('rowheader', { name: 'Albion', exact: true }),
+  });
+  await albion.click();
+  await expect(albion).toHaveAttribute('aria-expanded', 'true');
   const associationDetails = page.getByRole('region', { name: 'Albion 2026-27 competition details' });
   const championsLeague = associationDetails.getByRole('region', { name: 'UEFA Champions League' });
   const europaLeague = associationDetails.getByRole('region', { name: 'UEFA Europa League' });
-  await expect(championsLeague.getByText('Unverified United')).toBeVisible();
-  await expect(europaLeague.getByText('Unverified United')).toBeVisible();
+  await expect(championsLeague.getByRole('rowheader', { name: 'Unverified United', exact: true })).toBeVisible();
+  await expect(europaLeague.getByRole('rowheader', { name: 'Unverified United', exact: true })).toBeVisible();
 
   const health = await page.evaluate(async () => {
     const response = await fetch('/api/health');

@@ -1,5 +1,16 @@
 # Validation and Convergence: UEFA Club and Association Rankings
 
+## Test fixture and browser journey maintenance (2026-12-23)
+
+Updated the ranking snapshot test fixture for the required detail arrays and the
+frontend tests for portalled tooltips and row-based detail expansion. Validation
+passed: `npm test` (2 contract, 102 backend and 26 frontend tests),
+`npm run test:e2e` (24 tests across Chromium, Firefox and Brave),
+`npm run build`, and the 9 Python match-conversion tests. These runs used Node
+25.9.0 and npm 11.12.1, rather than the repository's specified Node 22.22.1 and
+npm 9.2.0. They do not establish completeness or UEFA verification of the
+historical data.
+
 ## Phase 10 work in progress
 
 Competition tables, explicit fixture slot mappings and elimination evidence are implemented, with contract checks for aligned cells and unique attribution. Existing unit and browser journeys cover transfers, responsive scrolling and keyboard focus. Phase 10 remains open: season-specific schedule and bonus coverage requires further evidence, and the complete requested state, attribution and theme acceptance matrix has not yet been established. The synthetic schedules must not be interpreted as verified UEFA calendars.
