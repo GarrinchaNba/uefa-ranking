@@ -100,4 +100,17 @@ describe('association season scoring', () => {
     expect(scoreAssociationSeason(snapshot, 'island', '2023-24'))
       .toMatchObject({ coefficient: null, status: 'missing' });
   });
+
+  it.each(['2022-23', '2025-26'])('never certifies a provisional %s association calculation', (seasonId) => {
+    const snapshot = structuredClone(mockSnapshot);
+    const record = snapshot.associationSeasons.find((entry) => entry.associationId === 'island'
+      && entry.seasonId === seasonId)!;
+    Object.assign(record, { divisor: 1, divisorReason: 'participants', points: '0',
+      status: 'complete', awardStatus: 'available', participantCount: 1 });
+    const score = scoreAssociationSeason(snapshot, 'island', seasonId);
+    expect(score).toMatchObject({ coefficient: '0', status: 'partial' });
+    expect(score.reason).toMatch(/provisional.*not independently verified/i);
+    snapshot.ruleSupport.find((entry) => entry.seasonId === seasonId)!.associationScoring = 'unsupported';
+    expect(scoreAssociationSeason(snapshot, 'island', seasonId)).toMatchObject({ coefficient: null, status: 'missing' });
+  });
 });

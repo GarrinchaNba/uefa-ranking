@@ -441,12 +441,15 @@ export const mockSnapshot = {
   ...legacySnapshot,
   ruleSupport: seasonIds.map((seasonId) => ({
     seasonId,
-    clubScoring: [activeSeasonId, '2021-22', '2023-24'].includes(seasonId) ? 'verified' : 'unsupported',
-    associationScoring: [activeSeasonId, '2021-22', '2023-24'].includes(seasonId) ? 'verified' : 'unsupported',
+    clubScoring: [activeSeasonId, '2021-22', '2023-24'].includes(seasonId) ? 'verified'
+      : ['2022-23', '2025-26'].includes(seasonId) ? 'provisional' : 'unsupported',
+    associationScoring: [activeSeasonId, '2021-22', '2023-24'].includes(seasonId) ? 'verified'
+      : ['2022-23', '2025-26'].includes(seasonId) ? 'provisional' : 'unsupported',
     ranking: seasonId === activeSeasonId ? 'verified' : 'unsupported',
     sourceId: seasonId === activeSeasonId ? 'uefa-2026-27'
       : seasonId === '2021-22' ? 'user-supplied-uefa-2021-22'
       : seasonId === '2023-24' ? 'user-supplied-uefa-2023-24-and-2024-25'
+      : ['2022-23', '2025-26'].includes(seasonId) ? 'same-format-inference-pending-verification'
       : 'research-pending',
   })),
   clubSeasons,

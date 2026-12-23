@@ -39,6 +39,11 @@ export function scoreAssociationSeason(
   const record = snapshot.associationSeasons.find((entry) =>
     entry.associationId === associationId && entry.seasonId === seasonId);
   const rule = snapshot.ruleSupport.find((entry) => entry.seasonId === seasonId);
+  // FIXME(T131): Only ordinary match points are inferred; exceptional divisors
+  // and all independently attributed bonuses still require their own evidence.
+  const provisional = rule?.associationScoring === 'provisional'
+    && ['2022-23', '2025-26'].includes(seasonId);
+  const supported = rule?.associationScoring === 'verified' || provisional;
   const awards = snapshot.associationAwards.filter((entry) =>
     entry.associationId === associationId && entry.seasonId === seasonId);
   const clubSeasons = snapshot.clubSeasons.filter((entry) => entry.seasonId === seasonId);
@@ -98,10 +103,11 @@ export function scoreAssociationSeason(
     && allAwardsKnown
     && awardsReconcileWithRules
     && awardsReconcile;
-  const reason = rule?.associationScoring !== 'verified' ? 'Association scoring rules are unsupported for this season'
+  const reason = !supported ? 'Association scoring rules are unsupported for this season'
     : record === undefined ? 'Association season divisor and award coverage are unavailable'
     : divisor === null ? 'Association divisor is unavailable or unverified'
     : !awardsReconcileWithRules ? 'An attributed match award disagrees with the verified scoring rule'
+    : provisional ? 'Association match points use a provisional same-format season rule, not independently verified UEFA regulations'
     : !allAwardsKnown ? 'One or more association awards are pending or unknown'
     : record.awardStatus !== 'available' ? 'Association award coverage is incomplete'
     : !membershipComplete ? 'Association membership or participation is incomplete'
@@ -111,14 +117,14 @@ export function scoreAssociationSeason(
   return {
     associationId,
     seasonId,
-    points: rule?.associationScoring === 'verified' && awardsReconcileWithRules ? points : null,
-    coefficient: rule?.associationScoring === 'verified' ? coefficient : null,
+    points: supported && awardsReconcileWithRules ? points : null,
+    coefficient: supported ? coefficient : null,
     participantCount: participantCount || null,
     divisor,
     divisorReason: divisor === null ? 'unknown' : divisorReason === 'unknown' ? 'participants' : divisorReason,
     provenance: record?.provenance ?? null,
-    status: rule?.associationScoring !== 'verified' || coefficient === null
+    status: !supported || coefficient === null
       ? 'missing' : complete ? 'complete' : 'partial',
-    reason: rule?.associationScoring === 'verified' ? reason : 'Association scoring rules are unsupported for this season',
+    reason,
   };
 }

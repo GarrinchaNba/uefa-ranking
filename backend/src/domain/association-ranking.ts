@@ -19,7 +19,7 @@ function associationInputs(snapshot: RankingSnapshot, seasonId: string): Associa
       const record = snapshot.associationSeasons.find((entry) =>
         entry.associationId === association.id && entry.seasonId === id);
       const rule = snapshot.ruleSupport.find((entry) => entry.seasonId === id);
-      if (rule?.associationScoring === 'verified' && record !== undefined
+      if ((rule?.associationScoring === 'verified' || rule?.associationScoring === 'provisional') && record !== undefined
         && (record.provenance === 'calculated' || record.awardStatus !== 'unavailable')) {
         const score = scoreAssociationSeason(snapshot, association.id, id);
         return {

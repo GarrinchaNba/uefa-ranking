@@ -1,6 +1,6 @@
 import type { RankingSnapshot } from '@uefa-ranking/contracts';
 import { decimalToMilli, milliToDecimal } from './decimal.js';
-import { getVerifiedClubScoringRule } from './rules/club-scoring.js';
+import { getClubScoringRule } from './rules/club-scoring.js';
 
 type DetailStatus = 'complete' | 'partial' | 'missing';
 type EntryStatus = 'awarded' | 'pending' | 'unknown' | 'inapplicable';
@@ -67,7 +67,7 @@ export function scoreClubSeason(
       entries: [], total: null, status: 'missing', explanation: 'Season participation and details are unavailable.',
     };
   }
-  const scoringRule = getVerifiedClubScoringRule(snapshot, seasonId);
+  const scoringRule = getClubScoringRule(snapshot, seasonId);
   if (!scoringRule) {
     return {
       club: { id: club.id, name: club.name }, participation: record.participation, competitions: [],
@@ -177,11 +177,14 @@ export function scoreClubSeason(
   const hasUnknown = entries.some((entry) => entry.status === 'unknown');
   const hasPending = entries.some((entry) => entry.status === 'pending');
   const reconciles = record.points !== null && decimalToMilli(record.points) === decimalToMilli(total);
-  const isComplete = record.detailStatus === 'available' && record.status === 'complete'
+  const isComplete = scoringRule.support === 'verified'
+    && record.detailStatus === 'available' && record.status === 'complete'
     && !hasUnknown && !hasPending && reconciles;
   const status: DetailStatus = isComplete ? 'complete'
     : entries.length === 0 && record.status === 'missing' ? 'missing' : 'partial';
-  const explanation = status === 'complete'
+  const explanation = scoringRule.support === 'provisional'
+    ? 'Match points use a provisional same-format season rule, not independently verified UEFA regulations; season details are partial.'
+    : status === 'complete'
     ? 'All available season entries reconcile to the season total.'
     : !reconciles && record.points !== null
       ? 'The known detail total does not reconcile with the stored season total; the displayed value is only the known subtotal.'

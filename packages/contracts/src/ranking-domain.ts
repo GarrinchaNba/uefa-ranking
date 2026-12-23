@@ -157,8 +157,8 @@ export const RankingSnapshotSchema = z.object({
   selectableSeasonIds: z.array(SeasonIdSchema).min(1),
   ruleSupport: z.array(z.object({
     seasonId: SeasonIdSchema,
-    clubScoring: z.enum(['verified', 'unsupported']),
-    associationScoring: z.enum(['verified', 'unsupported']),
+    clubScoring: z.enum(['verified', 'provisional', 'unsupported']),
+    associationScoring: z.enum(['verified', 'provisional', 'unsupported']),
     ranking: z.enum(['verified', 'unsupported']),
     sourceId: IdSchema,
   })),

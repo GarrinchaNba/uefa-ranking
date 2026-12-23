@@ -45,4 +45,24 @@ describe('versioned club scoring', () => {
       expect(result.total).toBe(clubId === 'historic-town' ? '0' : '1');
     }
   });
+
+  it.each(['2022-23', '2025-26'])('labels inferred %s match points as provisional', (seasonId) => {
+    const snapshot = structuredClone(mockSnapshot);
+    snapshot.clubSeasons.find((entry) => entry.clubId === 'albion-rovers'
+      && entry.seasonId === seasonId)!.detailStatus = 'available';
+    const game = snapshot.games.find((entry) => entry.id === 'ucl-match-1')!;
+    game.seasonId = seasonId;
+    const result = scoreClubSeason(snapshot, 'albion-rovers', seasonId);
+    expect(result.entries.find((entry) => entry.game?.id === game.id)?.points).toBe('2');
+    expect(result.status).toBe('partial');
+    expect(result.explanation).toMatch(/provisional.*not independently verified/i);
+    snapshot.ruleSupport.find((entry) => entry.seasonId === seasonId)!.clubScoring = 'unsupported';
+    expect(scoreClubSeason(snapshot, 'albion-rovers', seasonId)).toMatchObject({ total: null, status: 'missing' });
+  });
+
+  it('does not infer club scoring for an arbitrary provisional season', () => {
+    const snapshot = structuredClone(mockSnapshot);
+    snapshot.ruleSupport.find((rule) => rule.seasonId === '2020-21')!.clubScoring = 'provisional';
+    expect(scoreClubSeason(snapshot, 'albion-rovers', '2020-21')).toMatchObject({ total: null, status: 'missing' });
+  });
 });

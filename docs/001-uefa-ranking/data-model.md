@@ -10,6 +10,8 @@ The fixture also contains ordered competition schedule columns, explicit game an
 
 Each stored season declares rule-support evidence separately for club scoring, association scoring and ranking; `unsupported` means calculations must not claim verification. The `verified` marker records research evidence, not the existence of an implemented scoring engine or verified results. The 2021/22 and 2023/24 club and association scoring markers cite user-supplied regulation copies; historical ranking support and seasons without verified category-wide evidence remain unsupported.
 
+The `provisional` scoring marker permits only the explicitly mapped 2022/23 and 2025/26 ordinary match-point rules, inferred from neighbouring same-format seasons; calculated results remain partial and are labelled not independently verified. It does not authorize inferred bonuses, exceptional divisors or ranking tie-breaks. T131 tracks primary-source verification.
+
 Coefficient comparison is a separate state from rule support and rank resolution: a same-entity, same-measure, same-period and same-snapshot UEFA reference may be `matched`, `different`, or `unavailable`/incomparable. Only a demonstrated difference receives the italic ambiguous-coefficient indicator; exact agreement removes that indicator for that value without proving an ambiguous rule or rank. Unavailable references remain explicitly unverified.
 
 | Entity | Target fields | Invariants |
