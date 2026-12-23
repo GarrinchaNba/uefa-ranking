@@ -41,6 +41,8 @@ To close T098/T100/T102, obtain a readable official UEFA reference export (not j
 
 The existing UEFA country-season page fetch did not expose values in retrieved HTML. No official values are currently imported, so no coefficient is classified as matched or different.
 
+On 2026-12-23 the UEFA club and country pages again exposed explanatory prose rather than readable coefficient rows, and Wikipedia returned 403. Kassies publishes labelled historical club and association tables, but they are non-official and their rights, identities, exact snapshot comparability and independence from reconstruction are not established. T132 tracks replacement of any provisional third-party reference with comparable official values.
+
 ## Source data and identity reconciliation
 
 For T097/T101 and real-data reconstruction:
