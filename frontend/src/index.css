@@ -308,21 +308,20 @@ main.app-shell {
   font-variant-numeric: tabular-nums;
 }
 
-.assumption-disclosure {
-  display: inline;
-}
-
 .assumption-indicator {
-  min-width: 45px;
-  padding: 4px 12px;
   color: var(--accent-strong);
   font-weight: 750;
+  cursor: pointer;
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
 }
 
 .assumption-tooltip {
-  display: block;
-  width: min(28ch, 100%);
-  margin-top: 6px;
+  position: fixed;
+  z-index: 1000;
+  width: min(32ch, calc(100vw - 16px));
   padding: 8px;
   border: 1px solid var(--border);
   border-radius: 0.5rem;
@@ -331,10 +330,38 @@ main.app-shell {
   font-size: 0.82rem;
   font-weight: 400;
   overflow-wrap: anywhere;
+  box-shadow: var(--shadow);
+  pointer-events: none;
 }
 
-.assumption-tooltip[hidden] {
-  display: none;
+.ranking-row,
+.ranking-card {
+  cursor: pointer;
+}
+
+.ranking-detail-row > td {
+  padding: 12px;
+}
+
+.ranking-detail-row .detail-panel {
+  width: 0;
+  min-width: 100%;
+}
+
+.card-row-toggle {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.card-row-toggle:hover {
+  background: transparent;
+  text-decoration: underline;
 }
 
 .reason-text,
@@ -467,14 +494,6 @@ main.app-shell {
   margin-top: 14px;
 }
 
-.detail-toggle {
-  max-width: 100%;
-  padding: 8px 12px;
-  color: var(--accent-strong);
-  font-weight: 700;
-  text-align: left;
-}
-
 .detail-panel {
   min-width: 0;
   margin-top: 12px;
@@ -482,10 +501,6 @@ main.app-shell {
   border: 1px solid var(--border);
   border-radius: 0.8rem;
   background: var(--canvas);
-}
-
-.detail-panel[hidden] {
-  display: none;
 }
 
 .detail-panel h3,
@@ -502,6 +517,53 @@ main.app-shell {
 .detail-group p {
   margin: 4px 0;
   color: var(--muted);
+}
+
+.detail-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+
+.detail-table {
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  text-align: left;
+}
+
+.detail-table caption {
+  padding: 8px;
+  text-align: left;
+}
+
+.detail-table th, .detail-table td {
+  min-width: 90px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.detail-table th[scope="row"] {
+  min-width: 150px;
+}
+
+.detail-cell-pending {
+  background: var(--surface-raised);
+}
+
+.detail-cell-eliminated {
+  background: var(--canvas);
+  color: var(--muted);
+}
+
+.detail-cell-unknown, .detail-cell-inapplicable {
+  color: var(--muted);
+}
+
+.detail-provenance {
+  display: block;
+  font-size: 0.72rem;
 }
 
 @media (min-width: 768px) {

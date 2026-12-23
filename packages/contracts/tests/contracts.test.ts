@@ -23,6 +23,16 @@ const awardedClubPoints = {
   sourceId: 'synthetic-award',
   label: 'Qualifying elimination',
 };
+const tables = [{
+  competition: awardedClubPoints.competition,
+  scheduleStatus: 'available',
+  columns: [{ id: 'bonus', short: 'B', label: 'Bonus', kind: 'bonus' }],
+  emptyMessage: null,
+  rows: [{
+    clubId: 'club', name: 'Club',
+    cells: [{ slotId: 'bonus', state: 'awarded', entries: [awardedClubPoints] }],
+  }],
+}];
 
 describe('detail response contracts', () => {
   it('requires complete club totals to reconcile with awarded detail entries', () => {
@@ -32,6 +42,7 @@ describe('detail response contracts', () => {
       participation: 'participated',
       competitions: [{ id: 'conference-league', name: 'UEFA Conference League' }],
       entries: [awardedClubPoints],
+      tables,
       total: '1',
       status: 'complete',
       explanation: 'Synthetic complete detail.',
@@ -40,6 +51,17 @@ describe('detail response contracts', () => {
 
     expect(ClubSeasonDetailsResponseSchema.safeParse(detail).success).toBe(true);
     expect(ClubSeasonDetailsResponseSchema.safeParse({ ...detail, total: '0' }).success).toBe(false);
+    expect(ClubSeasonDetailsResponseSchema.safeParse({
+      ...detail, tables: [{ ...tables[0], rows: [{ ...tables[0].rows[0], cells: [] }] }],
+    }).success).toBe(false);
+    expect(ClubSeasonDetailsResponseSchema.safeParse({
+      ...detail, tables: [{ ...tables[0], rows: [{ ...tables[0].rows[0], cells: [
+        { slotId: 'bonus', state: 'pending', entries: [awardedClubPoints] },
+      ] }] }],
+    }).success).toBe(false);
+    expect(ClubSeasonDetailsResponseSchema.safeParse({
+      ...detail, tables: [{ ...tables[0], rows: [tables[0].rows[0], tables[0].rows[0]] }],
+    }).success).toBe(false);
   });
 
   it('keeps association competition subtotals separate and reconciled to club awards', () => {
@@ -47,6 +69,7 @@ describe('detail response contracts', () => {
     const detail = {
       season,
       association: { id: 'island', name: 'Island' },
+      tables,
       groups: [{
         competition: entry.competition,
         clubs: [{ clubId: 'club', name: 'Club', points: '1', status: 'complete', entries: [entry] }],

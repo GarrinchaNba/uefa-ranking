@@ -52,43 +52,61 @@ afterEach(() => {
 
 describe('club detail expansion', () => {
   it('supports keyboard expansion and distinguishes bonus, awarded match and pending result entries', async () => {
+    const competition = { id: 'conference-league', name: 'UEFA Conference League' };
+    const bonus = { id: 'goal', competition,
+      round: { id: 'qual', label: 'Qualifying', order: 0 }, game: null, kind: 'bonus',
+      status: 'awarded', points: '1', ruleId: 'bonus-rule', sourceId: 'source', label: 'Elimination award' };
+    const pending = { id: 'pending', competition,
+      round: { id: 'league', label: 'League phase', order: 1 }, game: {
+        id: 'future', status: 'scheduled', homeClub: { id: 'meadow-fc', name: 'Meadow FC' },
+        awayClub: { id: 'rival-fc', name: 'Rival FC' }, homeScore: null, awayScore: null,
+      },
+      kind: 'match', status: 'pending', points: null, ruleId: 'match-rule', sourceId: 'future', label: 'Pending result' };
     setup({
       season: { id: '2026-27', label: '2026/27' }, club: { id: 'meadow-fc', name: 'Meadow FC' },
       participation: 'participated',
       competitions: [{ id: 'conference-league', name: 'UEFA Conference League' }],
-      entries: [
-        { id: 'goal', competition: { id: 'conference-league', name: 'UEFA Conference League' },
-          round: { id: 'qual', label: 'Qualifying', order: 0 }, game: null, kind: 'bonus',
-          status: 'awarded', points: '1', ruleId: 'bonus-rule', sourceId: 'source', label: 'Elimination award' },
-        { id: 'pending', competition: { id: 'conference-league', name: 'UEFA Conference League' },
-          round: { id: 'league', label: 'League phase', order: 1 }, game: {
-            id: 'future', status: 'scheduled', homeClub: { id: 'meadow-fc', name: 'Meadow FC' },
-            awayClub: { id: 'rival-fc', name: 'Rival FC' }, homeScore: null, awayScore: null,
-          },
-          kind: 'match', status: 'pending', points: null, ruleId: 'match-rule', sourceId: 'future', label: 'Pending result' },
-      ],
+      entries: [bonus, pending],
+      tables: [{
+        competition, scheduleStatus: 'available', emptyMessage: null,
+        columns: [{ id: 'b', short: 'B', label: 'Bonus', kind: 'bonus' },
+          { id: 'm1', short: 'M1', label: 'Matchday 1', kind: 'match' }],
+        rows: [{ clubId: 'meadow-fc', name: 'Meadow FC', cells: [
+          { slotId: 'b', state: 'awarded', entries: [bonus] },
+          { slotId: 'm1', state: 'pending', entries: [pending] },
+        ] }],
+      }],
       total: '1', status: 'partial', explanation: 'Pending match result.', dataStatus,
     });
     const user = userEvent.setup();
     render(<ClubRanking />);
-    const expand = within(await screen.findByRole('table')).getByRole('button', { name: 'Show season details for Meadow FC' });
+    const expand = within(await screen.findByRole('table')).getByRole('row', { name: /Meadow FC/ });
     expand.focus();
     await user.keyboard('{Enter}');
-    expect(await screen.findByText('Elimination award')).toBeVisible();
+    expect(expand).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('region', { name: 'Meadow FC 2026-27 season details' }).closest('td')).toHaveAttribute('colspan', '12');
+    await user.click(await screen.findByText('1 points'));
+    expect(screen.getByText(/Elimination award/)).toBeVisible();
     expect(screen.getByText('UEFA Conference League')).toBeVisible();
-    expect(screen.getByText('Points: 1')).toBeVisible();
+    expect(screen.getByText('1 points')).toBeVisible();
+    await user.click(screen.getByText('Pending'));
     expect(screen.getByText(/Pending result/)).toBeVisible();
+    expand.focus();
+    await user.keyboard(' ');
+    expect(expand).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: 'Meadow FC 2026-27 season details' })).not.toBeInTheDocument();
   });
 
   it('explains confirmed non-participation and unavailable historical detail', async () => {
     setup({
       season: { id: '2026-27', label: '2026/27' }, club: { id: 'meadow-fc', name: 'Meadow FC' },
       participation: 'did-not-participate', competitions: [], entries: [],
+      tables: [],
       total: '0', status: 'complete', explanation: 'The club did not participate in this season.', dataStatus,
     });
     const user = userEvent.setup();
     render(<ClubRanking />);
-    await user.click(within(await screen.findByRole('table')).getByRole('button', { name: 'Show season details for Meadow FC' }));
+    await user.click(within(await screen.findByRole('table')).getByRole('row', { name: /Meadow FC/ }));
     expect(await screen.findByText('The club did not participate in this season.')).toBeVisible();
     expect(screen.getByText('Season points: 0')).toBeVisible();
   });
@@ -97,12 +115,13 @@ describe('club detail expansion', () => {
     setup({
       season: { id: '2023-24', label: '2023/24' }, club: { id: 'meadow-fc', name: 'Meadow FC' },
       participation: 'unknown', competitions: [], entries: [],
+      tables: [],
       total: null, status: 'missing', explanation: 'Participation and details unavailable.', dataStatus,
     });
     const user = userEvent.setup();
     render(<ClubRanking />);
     await user.selectOptions(await screen.findByLabelText('Season'), '2023-24');
-    await user.click(within(await screen.findByRole('table')).getByRole('button', { name: 'Show season details for Meadow FC' }));
+    await user.click(within(await screen.findByRole('table')).getByRole('row', { name: /Meadow FC/ }));
     expect(await screen.findByText('Participation and details unavailable.')).toBeVisible();
     expect(screen.getByText('Season points: Unavailable')).toBeVisible();
     expect(screen.queryByText('Season points: 0')).not.toBeInTheDocument();
@@ -138,14 +157,15 @@ describe('club detail expansion', () => {
 
     const user = userEvent.setup();
     render(<ClubRanking />);
-    await user.click(within(await screen.findByRole('table')).getByRole('button', { name: 'Show season details for Meadow FC' }));
+    await user.click(within(await screen.findByRole('table')).getByRole('row', { name: /Meadow FC/ }));
     expect(await screen.findByText('Loading season details...')).toBeVisible();
     await user.selectOptions(screen.getByLabelText('Season'), '2023-24');
-    await within(await screen.findByRole('table')).findByRole('button', { name: 'Show season details for Meadow FC' });
+    await within(await screen.findByRole('table')).findByRole('row', { name: /Meadow FC/ });
     await act(async () => {
       resolveOldDetail(new Response(JSON.stringify({
         season: { id: '2026-27', label: '2026/27' }, club: { id: 'meadow-fc', name: 'Meadow FC' },
         participation: 'participated', competitions: [], entries: [], total: '9', status: 'partial',
+        tables: [],
         explanation: 'Stale season detail.', dataStatus,
       })));
       await new Promise((resolve) => setTimeout(resolve, 0));

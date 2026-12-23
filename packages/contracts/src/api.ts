@@ -214,12 +214,58 @@ const ClubDetailEntrySchema = z.object({
   }
 });
 
+const CompetitionTableSchema = z.object({
+  competition: z.object({ id: IdSchema, name: z.string().min(1) }),
+  scheduleStatus: z.enum(['available', 'unavailable']),
+  columns: z.array(z.object({
+    id: IdSchema, short: z.string().min(1), label: z.string().min(1),
+    kind: z.enum(['match', 'bonus', 'adjustment']),
+  })),
+  emptyMessage: z.string().min(1).nullable(),
+  rows: z.array(z.object({
+    clubId: IdSchema,
+    name: z.string().min(1),
+    cells: z.array(z.object({
+      slotId: IdSchema,
+      state: z.enum(['awarded', 'pending', 'unknown', 'inapplicable', 'eliminated']),
+      entries: z.array(ClubDetailEntrySchema),
+    })),
+  })),
+}).superRefine((table, context) => {
+  const ids = table.columns.map(({ id }) => id);
+  if (new Set(ids).size !== ids.length
+    || table.rows.some((row) => row.cells.length !== ids.length
+      || row.cells.some((cell, index) => cell.slotId !== ids[index]))
+    || (table.rows.length === 0) !== (table.emptyMessage !== null)
+    || new Set(table.rows.map(({ clubId }) => clubId)).size !== table.rows.length) {
+    context.addIssue({ code: 'custom', message: 'Competition rows must align with unique schedule columns' });
+  }
+  for (const row of table.rows) {
+    const entries = row.cells.flatMap((cell) => cell.entries);
+    if (new Set(entries.map(({ id }) => id)).size !== entries.length) {
+      context.addIssue({ code: 'custom', message: 'Competition row entries must be unique' });
+    }
+    for (const cell of row.cells) {
+      const expected = cell.entries.some(({ status }) => status === 'unknown') ? 'unknown'
+        : cell.entries.some(({ status }) => status === 'pending') ? 'pending'
+          : cell.entries.every(({ status }) => status === 'inapplicable') ? 'inapplicable' : 'awarded';
+      if ((cell.entries.length > 0 && cell.state !== expected)
+        || (cell.entries.length === 0 && cell.state !== 'unknown' && cell.state !== 'eliminated')
+        || cell.entries.some((entry) => entry.competition.id !== table.competition.id
+          || (entry.game !== null && entry.game.homeClub.id !== row.clubId && entry.game.awayClub.id !== row.clubId))) {
+        context.addIssue({ code: 'custom', message: 'Invalid competition cell state or attribution' });
+      }
+    }
+  }
+});
+
 export const ClubSeasonDetailsResponseSchema = z.object({
   season: SeasonSchema,
   club: z.object({ id: IdSchema, name: z.string().min(1) }),
   participation: z.enum(['participated', 'did-not-participate', 'unknown']),
   competitions: z.array(z.object({ id: IdSchema, name: z.string().min(1) })),
   entries: z.array(ClubDetailEntrySchema),
+  tables: z.array(CompetitionTableSchema),
   total: DecimalStringSchema.nullable(),
   status: z.enum(['complete', 'partial', 'missing']),
   explanation: z.string().min(1),
@@ -307,6 +353,7 @@ const AssociationDetailClubSchema = z.object({
 export const AssociationSeasonDetailsResponseSchema = z.object({
   season: SeasonSchema,
   association: AssociationSchema,
+  tables: z.array(CompetitionTableSchema),
   groups: z.array(z.object({
     competition: z.object({ id: IdSchema, name: z.string().min(1) }),
     total: DecimalStringSchema.nullable(),
@@ -343,6 +390,7 @@ export type ClubRankingResponse = z.infer<typeof ClubRankingResponseSchema>;
 export type ClubSeasonDetailsResponse = z.infer<typeof ClubSeasonDetailsResponseSchema>;
 export type AssociationRankingResponse = z.infer<typeof AssociationRankingResponseSchema>;
 export type AssociationSeasonDetailsResponse = z.infer<typeof AssociationSeasonDetailsResponseSchema>;
+export type CompetitionTable = z.infer<typeof CompetitionTableSchema>;
 export type DecimalString = z.infer<typeof DecimalStringSchema>;
 export type DataStatus = z.infer<typeof DataStatusSchema>;
 export type ApiErrorResponse = z.infer<typeof ApiErrorResponseSchema>;

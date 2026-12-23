@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import type { AssociationRankingResponse, SeasonsResponse } from '@uefa-ranking/contracts';
 import { getAssociationRanking, getSeasons } from '../api/client.js';
 import { AssociationDetails } from './AssociationDetails.js';
 import { DataStatus } from './DataStatus.js';
 import { RankMovement } from './RankMovement.js';
+import { activateRow, isRowAction } from './row-interaction.js';
 
 type SortState = { seasonId: string; direction: 'asc' | 'desc' } | null;
 type Props = {
@@ -36,6 +37,12 @@ export function AssociationRanking({ availableSeasons, selectedSeasonId, onSelec
   const [sort, setSort] = useState<SortState>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const toggle = (id: string) => setExpanded((current) => {
+    const next = new Set(current)
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
   const chooseSeason = (id: string) => {
     setLocalSeasonId(id);
     onSelectedSeasonChange?.(id);
@@ -62,6 +69,7 @@ export function AssociationRanking({ availableSeasons, selectedSeasonId, onSelec
     setLoading(true);
     setError(null);
     setRanking(null);
+    setExpanded(new Set());
     getAssociationRanking(seasonId, sort?.seasonId, sort?.direction).then((response) => {
       if (!active) return;
       if (response.season.id !== seasonId) throw new Error('The server returned a different ranking period');
@@ -162,17 +170,16 @@ export function AssociationRanking({ availableSeasons, selectedSeasonId, onSelec
                 </thead>
                 <tbody>
                   {rows.map((row) => (
-                    <tr key={row.association.id} className="border-t align-top">
+                    <Fragment key={row.association.id}>
+                    <tr className="border-t align-top ranking-row" tabIndex={0}
+                      aria-expanded={expanded.has(`table:${row.association.id}`)}
+                      aria-controls={expanded.has(`table:${row.association.id}`) ? `association-details-${row.association.id}-table` : undefined}
+                      onClick={(event) => { if (isRowAction(event)) toggle(`table:${row.association.id}`); }}
+                      onKeyDown={(event) => activateRow(event, () => toggle(`table:${row.association.id}`))}>
                       <td>{row.rank ?? (row.rankStatus === 'unresolved' ? 'Tie unresolved' : 'Unavailable')}</td>
                       <td><RankMovement movement={row.movement} /></td>
                       <th scope="row">
                         <span className="block">{row.association.name}</span>
-                        <AssociationDetails
-                          associationId={row.association.id}
-                          associationName={row.association.name}
-                          seasonId={ranking.season.id}
-                          idSuffix="table"
-                        />
                       </th>
                       {row.contributions.map((contribution) => (
                         <td key={contribution.seasonId}>
@@ -185,16 +192,24 @@ export function AssociationRanking({ availableSeasons, selectedSeasonId, onSelec
                         {row.reason && <p className="reason-text">{row.reason}</p>}
                       </td>
                     </tr>
+                    {expanded.has(`table:${row.association.id}`) && <tr className="ranking-detail-row"><td colSpan={ranking.seasons.length + 4}>
+                      <AssociationDetails associationId={row.association.id} associationName={row.association.name}
+                        seasonId={ranking.season.id} panelId={`association-details-${row.association.id}-table`} />
+                    </td></tr>}
+                    </Fragment>
                   ))}
                 </tbody>
               </table>
             </div>
             <div className="ranking-cards">
               {rows.map((row) => (
-                <article className="ranking-card" key={row.association.id} aria-label={`${row.association.name} ranking details`}>
+                <article className="ranking-card" key={row.association.id} aria-label={`${row.association.name} ranking details`}
+                  onClick={(event) => { if (isRowAction(event)) toggle(`card:${row.association.id}`); }}>
                   <div className="ranking-card-heading">
                     <div className="ranking-card-identity">
-                      <h3>{row.association.name}</h3>
+                      <h3><button className="card-row-toggle" type="button" aria-expanded={expanded.has(`card:${row.association.id}`)}
+                        aria-controls={expanded.has(`card:${row.association.id}`) ? `association-details-${row.association.id}-card` : undefined}
+                        onClick={() => toggle(`card:${row.association.id}`)}>{row.association.name}</button></h3>
                     </div>
                     <div className="ranking-card-rank">
                       <strong>{row.rank ?? '—'}</strong>
@@ -221,14 +236,14 @@ export function AssociationRanking({ availableSeasons, selectedSeasonId, onSelec
                   </dl>
                   <p className="partial-label">Status: {row.status}</p>
                   {row.reason && <p className="reason-text">{row.reason}</p>}
-                  <div className="card-detail-action">
+                  {expanded.has(`card:${row.association.id}`) && <div className="card-detail-action" data-row-ignore>
                     <AssociationDetails
                       associationId={row.association.id}
                       associationName={row.association.name}
                       seasonId={ranking.season.id}
-                      idSuffix="card"
+                      panelId={`association-details-${row.association.id}-card`}
                     />
-                  </div>
+                  </div>}
                 </article>
               ))}
             </div>

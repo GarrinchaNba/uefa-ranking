@@ -386,6 +386,57 @@ const associationSeasons: RankingSnapshot['associationSeasons'] = associationCoe
   };
 });
 
+const detailSchedules: RankingSnapshot['detailSchedules'] = ['2023-24', '2026-27'].flatMap((seasonId) =>
+  competitions.map(({ id: competitionId }) => {
+    const legacy = seasonId === '2023-24';
+    const match = (id: string, short: string, label: string) => ({ id, short, label, kind: 'match' as const });
+    const bonus = (id: string, short: string, label: string) => ({ id, short, label, kind: 'bonus' as const });
+    const pair = (id: string, short: string, label: string) => [
+      match(`${id}-1`, short, `${label}, first leg`),
+      match(`${id}-2`, `${short}b`, `${label}, second leg`),
+    ];
+    const qualifyingRounds = legacy && competitionId === 'europa-league' ? [3] : [1, 2, 3];
+    const qualifying = qualifyingRounds.flatMap((round) => [
+      ...pair(`q${round}`, `Q${round}`, `Qualifying round ${round}`),
+      ...(round === 1 && competitionId === 'conference-league'
+        ? [bonus('qualifying-bonus', 'QB', 'First qualifying round elimination bonus')] : []),
+    ]);
+    const preliminary = legacy && competitionId === 'champions-league' ? [
+      match('pre-sf', 'PSF', 'Preliminary round semi-final'),
+      match('pre-final', 'PF', 'Preliminary round final'),
+    ] : [];
+    const phaseCount = legacy || competitionId === 'conference-league' ? 6 : 8;
+    const phase = Array.from({ length: phaseCount }, (_, index) =>
+      match(`md${index + 1}`, `M${index + 1}`, `${legacy ? 'Group stage' : 'League phase'} matchday ${index + 1}`));
+    const knockout = !legacy || competitionId !== 'champions-league'
+      ? pair('kpo', 'KPO', 'Knockout play-off') : [];
+    return {
+      seasonId, competitionId,
+      columns: [
+        ...preliminary, ...qualifying, ...pair('po', 'PO', 'Qualifying play-off'),
+        ...phase, bonus('phase-bonus', 'B', `${legacy ? 'Group stage' : 'League phase'} bonus`),
+        ...knockout,
+        ...pair('r16', 'R16', 'Round of 16'),
+        match('qf-1', 'QF1', 'Quarter-final, first leg'), match('qf-2', 'QF2', 'Quarter-final, second leg'),
+        match('sf-1', 'SF1', 'Semi-final, first leg'), match('sf-2', 'SF2', 'Semi-final, second leg'),
+        match('final', 'F', 'Final'), bonus('knockout-bonus', 'KB', 'Knockout bonus'),
+        { id: 'adjustment', short: 'Adj', label: 'Points adjustment', kind: 'adjustment' as const },
+      ],
+    };
+  }));
+const detailGameSlots = [
+  ['ucl-match-1', 'md1'], ['ucl-match-2', 'md2'], ['uel-match-1', 'md1'], ['uel-match-2', 'md2'],
+  ['uecl-match-1', 'md1'], ['uecl-match-2', 'md2'],
+  ['ucl-qualifier-1', 'q1-1'], ['uel-qualifier-1', 'q1-1'],
+  ['uecl-qualifier-1', 'q1-1'], ['uecl-qualifier-2', 'q1-2'],
+  ['uecl-qualifier-2023-1', 'q1-1'], ['uecl-qualifier-2023-2', 'q1-2'],
+].map(([gameId, slotId]) => ({ gameId, slotId }));
+const detailAwardSlots = ['entry-meadow-elimination', 'entry-meadow-elimination-2023']
+  .map((awardId) => ({ awardId, slotId: 'qualifying-bonus' }));
+const detailEliminations: RankingSnapshot['detailEliminations'] = ['2023-24', '2026-27'].map((seasonId) => ({
+  clubId: 'meadow-fc', seasonId, competitionId: 'conference-league', lastSlotId: 'q1-2',
+}));
+
 export const mockSnapshot = {
   ...legacySnapshot,
   ruleSupport: seasonIds.map((seasonId) => ({
@@ -403,4 +454,8 @@ export const mockSnapshot = {
   clubAwards,
   associationAwards,
   associationSeasons,
+  detailSchedules,
+  detailGameSlots,
+  detailAwardSlots,
+  detailEliminations,
 } satisfies ActiveSeasonSnapshot & RankingSnapshot;

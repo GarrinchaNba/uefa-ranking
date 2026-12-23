@@ -26,7 +26,9 @@ Use semantic text and labels alongside status colors. Primary and muted foregrou
 
 - At 768px and wider, preserve a dense semantic table with sortable season headers inside a horizontally scrollable table region; scrolling that region must never widen the page.
 - Below 768px, use stacked ranking cards. Each card exposes rank, movement, entity, association when applicable, all five labelled season contributions, total/coefficient, status/reason, and the same detail disclosure. Do not rely on hover or hide annual values behind a carousel.
-- Details use wrapping text and full-width bordered panels; no fixed minimum width is permitted on mobile.
+- Details use bordered panels and contained, keyboard-focusable horizontal table scrolling; the table must not widen the page. Compact point cells expand to reveal match, rule and source details. Text labels accompany pending, unknown, eliminated and inapplicable states.
+- Activate a ranking row to toggle a separate, full-width detail row; Enter and Space also operate the focused row. On mobile the entire card is clickable and its name is a keyboard-accessible toggle. Interacting with a detail or assumption does not toggle the enclosing row.
+- Association-assumption asterisks directly follow the coefficient. Their hover/focus/touch disclosure is positioned outside the table so scrolling containers cannot clip it; Escape dismisses it.
 - Use 44px minimum control height, visible hover/pressed/focus states, and a 2px focus indicator with offset.
 - Respect `prefers-reduced-motion`; transitions are brief and nonessential.
 - The first visit is dark. A labelled, persistent theme toggle switches to light or dark and updates the document color scheme.

@@ -1,5 +1,11 @@
 # Validation and Convergence: UEFA Club and Association Rankings
 
+## Phase 10 work in progress
+
+Competition tables, explicit fixture slot mappings and elimination evidence are implemented, with contract checks for aligned cells and unique attribution. Existing unit and browser journeys cover transfers, responsive scrolling and keyboard focus. Phase 10 remains open: season-specific schedule and bonus coverage requires further evidence, and the complete requested state, attribution and theme acceptance matrix has not yet been established. The synthetic schedules must not be interpreted as verified UEFA calendars.
+
+The display adjustments add full-width desktop detail rows, click and keyboard toggling, mobile card activation, and portalled assumption tooltips. Their focused frontend and cross-browser checks cover the new interaction independently of the remaining Phase 10 evidence work.
+
 ## Previous implementation phases
 
 Phase 4 delivered version-gated club-season details and accessible expansion. Phase 5 delivered association scoring/ranking, competition detail groups, and the shared club/country tab experience. Both remain synthetic MVP behavior and are not a real-data or UEFA-verified ranking.
@@ -64,4 +70,21 @@ Club ranking rows now expose coded assumptions separately from other limitations
 
 Validation from the project root: `npm run build` passed; `npm test` passed 2 shared contract, 90 backend and 25 frontend tests; `npm run test:e2e` passed 24 journeys across Chromium, Firefox and Brave. These include affected/unaffected rows, simultaneous reasons, the conditional shared note, both responsive presentations, hover, keyboard and touch. Actual screen-reader output was not tested.
 
-Phase 9 tasks T111–T114 are complete. Competition detail tables remain Phase 10 work.
+Phase 9 tasks T111–T114 are complete. Competition detail table implementation is documented below under Phase 10.
+
+## Phase 10 competition detail tables
+
+The club and association detail surfaces now use shared season-specific competition tables. Synthetic schedules expose match, bonus and adjustment slots for 2023-24 and 2026-27, with stable game/award mappings and elimination evidence. Contract and snapshot validation reject duplicate mappings and elimination contradictions, while the UI preserves unknown, pending, eliminated and confirmed-empty states without inferring absence from missing games.
+
+Association details include every selected-season competition, retain transferred-club rows in each participating competition, separate club-point subtotals from association coefficients, and display message rows for confirmed empty groups. The shared table component is keyboard reachable and uses contained horizontal scrolling at narrow widths.
+
+Validation run after Phase 10 completion:
+
+| Command | Result |
+|---|---|
+| `npm run build` | Passed |
+| `npm test` | Passed: 17 backend test files / 90 tests; 10 frontend test files / 31 tests |
+| `npm run test:e2e` | Passed: 24 journeys across Chromium, Firefox and Brave |
+| Dedicated association-detail component test | Passed |
+
+Phase 10 tasks T115–T126 are complete. The schedules, bonuses and detailed fixtures remain synthetic and assumption-dependent; this validation does not establish UEFA regulation, calendar or real-data verification. T056 and T097–T102 remain open.

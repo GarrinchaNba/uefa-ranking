@@ -10,6 +10,21 @@ const StatusSchema = z.enum(['complete', 'partial', 'missing']);
 const ProvenanceSchema = z.enum(['synthetic', 'calculated', 'source']);
 const AwardStatusSchema = z.enum(['awarded', 'pending', 'unknown']);
 
+export const CompetitionScheduleSchema = z.object({
+  seasonId: SeasonIdSchema,
+  competitionId: CompetitionIdSchema,
+  columns: z.array(z.object({
+    id: IdSchema,
+    short: z.string().min(1),
+    label: z.string().min(1),
+    kind: z.enum(['match', 'bonus', 'adjustment']),
+  })).min(1),
+}).superRefine((schedule, context) => {
+  if (new Set(schedule.columns.map(({ id }) => id)).size !== schedule.columns.length) {
+    context.addIssue({ code: 'custom', message: 'Schedule column IDs must be unique' });
+  }
+});
+
 export const RankingClubSchema = z.object({
   id: IdSchema,
   name: z.string().min(1),
@@ -151,6 +166,12 @@ export const RankingSnapshotSchema = z.object({
   leagues: z.array(LeagueSchema),
   clubs: z.array(RankingClubSchema),
   competitions: z.array(CompetitionSchema),
+  detailSchedules: z.array(CompetitionScheduleSchema),
+  detailGameSlots: z.array(z.object({ gameId: IdSchema, slotId: IdSchema })),
+  detailAwardSlots: z.array(z.object({ awardId: IdSchema, slotId: IdSchema })),
+  detailEliminations: z.array(z.object({
+    clubId: IdSchema, seasonId: SeasonIdSchema, competitionId: CompetitionIdSchema, lastSlotId: IdSchema,
+  })),
   stages: z.array(StageSchema),
   games: z.array(GameSchema),
   clubSeasons: z.array(RankingClubSeasonSchema),
@@ -160,6 +181,46 @@ export const RankingSnapshotSchema = z.object({
   associationSeasons: z.array(RankingAssociationSeasonSchema),
 }).superRefine((snapshot, context) => {
   const issue = (message: string) => context.addIssue({ code: 'custom', message });
+  const schedules = new Map(snapshot.detailSchedules.map((schedule) =>
+    [`${schedule.seasonId}/${schedule.competitionId}`, schedule]));
+  if (schedules.size !== snapshot.detailSchedules.length) issue('Duplicate competition schedule');
+  for (const schedule of snapshot.detailSchedules) {
+    if (!snapshot.seasons.some(({ id }) => id === schedule.seasonId)
+      || !snapshot.competitions.some(({ id }) => id === schedule.competitionId)) issue('Invalid competition schedule');
+  }
+  for (const [mappings, source, kind] of [
+    [snapshot.detailGameSlots, snapshot.games, 'match'],
+    [snapshot.detailAwardSlots, snapshot.clubAwards, 'award'],
+  ] as const) {
+    const ids = mappings.map((mapping) => 'gameId' in mapping ? mapping.gameId : mapping.awardId);
+    if (new Set(ids).size !== ids.length) issue(`Duplicate ${kind} slot mapping`);
+    mappings.forEach((mapping, index) => {
+      const record = source.find(({ id }) => id === ids[index]);
+      const schedule = record && schedules.get(`${record.seasonId}/${record.competitionId}`);
+      const column = schedule?.columns.find(({ id }) => id === mapping.slotId);
+      if (!column || (kind === 'match' ? column.kind !== 'match'
+        : !record || !('kind' in record) || record.kind !== column.kind)) issue(`Invalid ${kind} slot mapping`);
+    });
+  }
+  const eliminationKeys = snapshot.detailEliminations.map(({ clubId, seasonId, competitionId }) =>
+    JSON.stringify([clubId, seasonId, competitionId]));
+  if (new Set(eliminationKeys).size !== eliminationKeys.length) issue('Duplicate elimination evidence');
+  for (const elimination of snapshot.detailEliminations) {
+    const schedule = schedules.get(`${elimination.seasonId}/${elimination.competitionId}`);
+    if (!schedule?.columns.some(({ id, kind }) => id === elimination.lastSlotId && kind === 'match')
+      || !snapshot.participations.some((participation) => participation.clubId === elimination.clubId
+        && participation.seasonId === elimination.seasonId && participation.competitionId === elimination.competitionId)) {
+      issue('Invalid elimination evidence');
+    }
+    const lastIndex = schedule?.columns.findIndex(({ id }) => id === elimination.lastSlotId) ?? -1;
+    for (const game of snapshot.games.filter((item) => item.seasonId === elimination.seasonId
+      && item.competitionId === elimination.competitionId
+      && (item.homeClubId === elimination.clubId || item.awayClubId === elimination.clubId))) {
+      const slot = snapshot.detailGameSlots.find(({ gameId }) => gameId === game.id);
+      const gameIndex = schedule?.columns.findIndex(({ id }) => id === slot?.slotId) ?? -1;
+      if (lastIndex >= 0 && gameIndex > lastIndex) issue('Game contradicts elimination evidence');
+    }
+  }
   const key = (...parts: string[]) => JSON.stringify(parts);
   const checkUnique = (name: string, keys: string[]) => {
     if (new Set(keys).size !== keys.length) issue(`Duplicate ${name}`);

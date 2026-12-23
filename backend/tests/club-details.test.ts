@@ -4,8 +4,42 @@ import { createApp } from '../src/api/app.js';
 import { mockSnapshot } from '../src/providers/fixtures/mock-snapshot.js';
 import { MockRankingDataProvider } from '../src/providers/mock-provider.js';
 import { ProviderUnavailableError, type RankingDataProvider } from '../src/providers/provider.js';
+import { RankingSnapshotSchema } from '@uefa-ranking/contracts';
 
 describe('club season details endpoint', () => {
+  it('uses competition-specific historical qualifying rounds and rejects contradictory elimination evidence', () => {
+    const snapshot = structuredClone(mockSnapshot);
+    const champions = snapshot.detailSchedules.find((schedule) =>
+      schedule.seasonId === '2023-24' && schedule.competitionId === 'champions-league')!;
+    const europa = snapshot.detailSchedules.find((schedule) =>
+      schedule.seasonId === '2023-24' && schedule.competitionId === 'europa-league')!;
+    expect(champions.columns.map(({ id }) => id)).toEqual(expect.arrayContaining(['pre-sf', 'pre-final', 'q1-1']));
+    expect(europa.columns.map(({ id }) => id)).toEqual(expect.arrayContaining(['q3-1', 'po-1']));
+    expect(europa.columns.map(({ id }) => id)).not.toEqual(expect.arrayContaining(['q1-1', 'q2-1']));
+    snapshot.detailEliminations.push(snapshot.detailEliminations[0]);
+    expect(RankingSnapshotSchema.safeParse(snapshot).success).toBe(false);
+    snapshot.detailEliminations.pop();
+    snapshot.detailGameSlots.find(({ gameId }) => gameId === 'uecl-qualifier-1')!.slotId = 'q2-1';
+    expect(RankingSnapshotSchema.safeParse(snapshot).success).toBe(false);
+  });
+  it('exposes season-specific competition schedules and evidence-backed cell states', async () => {
+    for (const season of ['2023-24', '2026-27']) {
+      const response = await request(createApp()).get(
+        `/api/v1/clubs/meadow-fc/season-details?seasonId=${season}`,
+      ).expect(200);
+      expect(response.body.tables).toHaveLength(3);
+      const group = response.body.tables.find((table: { competition: { id: string } }) =>
+        table.competition.id === 'conference-league');
+      expect(group.columns.map((column: { short: string }) => column.short)).toEqual(expect.arrayContaining([
+        'Q1', 'Q2', 'QF1', 'QF2', 'F', 'B',
+      ]));
+      expect(group.rows).toHaveLength(1);
+      expect(group.rows[0].cells.some((cell: { state: string }) => cell.state === 'eliminated')).toBe(true);
+      expect(group.rows[0].cells.flatMap((cell: { entries: { points: string | null }[] }) => cell.entries)
+        .some((entry: { points: string | null }) => entry.points === '1')).toBe(true);
+      expect(response.body.tables.filter((table: { rows: unknown[] }) => table.rows.length === 0)).toHaveLength(2);
+    }
+  });
   it('returns ordered active-season competitions and distinguishes awarded points from pending games', async () => {
     const response = await request(createApp()).get(
       '/api/v1/clubs/unverified-united/season-details?seasonId=2026-27',

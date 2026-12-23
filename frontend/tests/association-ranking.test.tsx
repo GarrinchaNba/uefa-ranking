@@ -58,6 +58,21 @@ const details = {
       }],
     }],
   }],
+  tables: [{
+        competition: { id: 'champions-league', name: 'Champions League' },
+        scheduleStatus: 'available', emptyMessage: null,
+        columns: [{ id: 'm1', short: 'M1', label: 'Matchday 1', kind: 'match' }],
+        rows: [{ clubId: 'albion-rovers', name: 'Albion Rovers', cells: [{
+          slotId: 'm1', state: 'awarded', entries: [{
+            id: 'award-cl', competition: { id: 'champions-league', name: 'Champions League' },
+            round: { id: 'round', label: 'League phase', order: 1 },
+            game: { id: 'game', status: 'ratified', homeClub: { id: 'albion-rovers', name: 'Albion Rovers' },
+              awayClub: { id: 'opponent', name: 'Opponent' }, homeScore: 2, awayScore: 0 },
+            kind: 'match', status: 'awarded', points: '2', ruleId: 'match-rule',
+            sourceId: 'game-award', label: 'Win',
+          }],
+        }] }],
+  }],
   explanation: 'Competition subtotals are club points, not association coefficients.',
   dataStatus,
 };
@@ -110,12 +125,17 @@ describe('global association ranking view', () => {
     const user = userEvent.setup();
     render(<RankingTabs />);
     await user.click(await screen.findByRole('tab', { name: 'Countries' }));
-    const button = within(await screen.findByRole('table')).getByRole('button', { name: 'Show competition details for Albion' });
-    await user.click(button);
+    const row = within(await screen.findByRole('table')).getByRole('row', { name: /Albion/ });
+    await user.click(row);
     const panel = await screen.findByRole('region', { name: 'Albion 2023-24 competition details' });
+    expect(row).toHaveAttribute('aria-expanded', 'true');
+    expect(panel.closest('td')).toHaveAttribute('colspan', '9');
     expect(await within(panel).findByText(/Club-point subtotal: 2/)).toBeVisible();
     expect(within(panel).getByText(/not association coefficients/)).toBeVisible();
-    expect(within(panel).getByText(/Points: 2/)).toBeVisible();
+    expect(within(panel).getByText('2 points')).toBeVisible();
+    row.focus();
+    await user.keyboard('{Enter}');
+    expect(row).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('supports arrow-key navigation between the accessible club and country tabs', async () => {

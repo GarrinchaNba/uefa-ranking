@@ -2,7 +2,7 @@
 
 **Input**: [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md), [data-model.md](data-model.md), [contracts/api.md](contracts/api.md), [quickstart.md](quickstart.md), and [constitution](../constitution.md).
 
-**Status**: Revised backlog for the 2026-11-07 specification, extended with US5 responsive visual design requirements on 2026-11-15. Completed setup and Phase 1–3 work against the previous design remains in [tasks-previous.md](tasks-previous.md), including T001–T055. Those historical checkmarks do not assert compliance with this specification. IDs below start at T056 to avoid reuse. Checked tasks below record revised work completed; unchecked tasks may have partial work in progress.
+**Status**: Revised backlog for the 2026-11-07 specification, extended with US5 responsive visual design requirements and display follow-up tasks on 2026-11-15. Completed setup and Phase 1–3 work against the previous design remains in [tasks-previous.md](tasks-previous.md), including T001–T055. Those historical checkmarks do not assert compliance with this specification. IDs below start at T056 to avoid reuse. Checked tasks below record revised work completed; unchecked tasks may have partial work in progress.
 
 **Format**: `- [ ] Tnnn [P] [USn] action and paths`. `[P]` indicates distinct files and no dependency on another unfinished task in the same parallel group. Tests are required by the constitution and specification; write failing targeted tests first where feasible.
 
@@ -139,6 +139,39 @@ The exact remaining external evidence is tracked in [missing-requirements.md](mi
 - [x] T113 [US1] Update `frontend/src/components/ClubRanking.tsx` and `frontend/src/index.css` to replace only the affected association-assumption text with an asterisk whose tooltip reads `A missing or partial synthetic association coefficient is assumed to be 0.`; support hover, focus and touch, place `Partial synthetic club totals use the reported fixture value.` once immediately above the table/cards when applicable, and retain all unrelated disclosures.
 - [x] T114 [US1] Run targeted backend, component and browser checks for the disclosure changes and record the implemented behavior in `docs/001-uefa-ranking/testing.md` and `docs/001-uefa-ranking/contracts/api.md`; preserve mock/provisional and incomplete labels.
 
+## Phase 10: User Stories 2 and 3 — Competition detail tables
+
+**Goal**: Replace prose-only club and country breakdowns with season- and competition-aware match/bonus tables, retaining accurate points, availability and attribution.
+
+**Independent test**: Expand clubs and countries in both selectable seasons: each season's competitions and stage headers remain present even for confirmed non-participants, transferred clubs occur under every competition played, and each match/bonus point appears in its correct column. Confirm played zero, pending, eliminated, inapplicable and unknown are distinguishable without color alone; unsupported schedules and unknown participation must not be presented as confirmed absence.
+
+### Tests
+
+- [x] T115 [P] [US2] Add club-detail contract and domain tests in `backend/tests/club-details.test.ts` and `packages/contracts/tests/contracts.test.ts` for ordered per-season competition schedules, game slots, bonus/adjustment slots, confirmed absence, unavailable schedule or participation, and unplayed versus eliminated evidence.
+- [x] T116 [P] [US3] Extend `backend/tests/association-ranking.test.ts` with association-detail cases for all season competitions including empty groups, multiple clubs, historical competition transfers, uniquely attributed awards, and unknown versus confirmed empty participation.
+- [x] T117 [P] [US2] Extend `frontend/tests/club-details.test.tsx` for every competition header, semantic stage and bonus columns, one selected-club row per competition played, empty-competition message rows, awarded zero, pending, eliminated, inapplicable and unknown states, and keyboard-accessible detail.
+- [x] T118 [P] [US3] Add `frontend/tests/association-details.test.tsx` and extend `frontend/tests/ui-ux.e2e.spec.ts` for per-competition club rows, transfers, empty groups, labeled subtotals, both format eras, responsive table access, both themes, and non-color state cues.
+
+### Implementation
+
+- [x] T119 [US2] Extend `packages/contracts/src/ranking-domain.ts`, `packages/contracts/src/api.ts`, and `backend/src/providers/fixtures/mock-snapshot.ts` with validated season/competition-specific ordered stage, match-slot and bonus/adjustment-slot definitions and sufficient participation/advancement evidence for both selectable synthetic seasons; distinguish unavailable evidence from confirmed elimination or absence, and do not invent results or verified rules.
+- [x] T120 [US2] Update `backend/src/domain/club-details.ts`, `backend/src/domain/scoring.ts`, and `backend/src/api/club-details.ts` to return every competition and its schedule for the selected season, including confirmed non-participation, while mapping each attributed entry to a stable slot and preserving opponents, scores, totals, status, source and rule information.
+- [x] T121 [US3] Update `backend/src/domain/association-details.ts` and `backend/src/api/association-details.ts` to return all selected-season competitions and schedules even when no clubs are confirmed, with per-club, per-competition entries and subtotals; retain multiple competition rows for transfers, distinguish unknown from confirmed empty groups, and never double-count awards.
+- [x] T122 [US2] Create shared table/slot presentation in `frontend/src/components/CompetitionDetailsTable.tsx` and `frontend/src/index.css`: competition headings, accessible full stage names and compact labels such as Q1/Q2 and QF1/QF2, distinct match and bonus/adjustment columns, actual season-specific legs and matchdays, traceable match details and multiple awards without loss, and explicitly labeled played, pending, eliminated, inapplicable and unknown states; never infer elimination from a missing game.
+- [x] T123 [US2] Integrate the shared table in `frontend/src/components/ClubDetails.tsx`: show one selected-club row in each competition played, retain all competition and column headers, add a message row for each confirmed non-participation, and preserve explanations, season totals, loading, errors, focus and unavailable states.
+- [x] T124 [US3] Integrate the shared table in `frontend/src/components/AssociationDetails.tsx`: show a row per participating club per competition, including transfers; retain all competition and column headers, add a message row for each confirmed empty competition, and preserve labeled club-point subtotals and unavailable states.
+- [x] T125 [US5] Verify the tables and disclosures at 320, 375, 768, 1024 and 1440 CSS pixels and 200% text scaling in `frontend/tests/ui-ux.e2e.spec.ts`; use accessible contained horizontal scrolling if necessary without page-level overflow, with keyboard access and readable distinction in light and dark themes.
+- [x] T126 [US2] Run the relevant contract, backend, frontend and Chromium/Firefox/Brave journeys; update `docs/001-uefa-ranking/contracts/api.md`, `docs/001-uefa-ranking/data-model.md`, `docs/001-uefa-ranking/ui-design.md`, `docs/001-uefa-ranking/quickstart.md`, and `docs/001-uefa-ranking/testing.md` with the implemented slot semantics, season-format coverage and any evidence limitations.
+
+### Phase 10 display adjustments
+
+**Independent test**: Activate any club or association ranking row or card with pointer and keyboard to open and close details; desktop details span the ranking table. Assumption asterisks touch their values and show unclipped, independent hover/focus/touch tooltips without toggling the row.
+
+- [x] T127 [US2] Move desktop detail panels into full-width rows and enable row/card activation with keyboard access in `frontend/src/components/ClubRanking.tsx`, `frontend/src/components/ClubDetails.tsx`, and `frontend/src/index.css`.
+- [x] T128 [US3] Apply the same full-width row and row/card activation behavior in `frontend/src/components/AssociationRanking.tsx` and `frontend/src/components/AssociationDetails.tsx`.
+- [x] T129 [US1] Render assumption asterisks inline next to coefficients and use an independently positioned, accessible hover/focus/touch tooltip in `frontend/src/components/ClubRanking.tsx` and `frontend/src/index.css`.
+- [x] T130 [US5] Update interaction and browser tests in `frontend/tests/club-details.test.tsx`, `frontend/tests/association-ranking.test.tsx`, `frontend/tests/club-ranking.test.tsx`, `frontend/tests/rankings.e2e.spec.ts`, and `frontend/tests/ui-ux.e2e.spec.ts`; document behavior in `docs/001-uefa-ranking/ui-design.md`.
+
 ## Real-data reconstruction and reference verification
 
 - [ ] T097 Establish an accessible, authorized match-results source with qualifying, results and stages for the target seasons and competitions; establish complete participant, membership, advancement, placement and divisor-exception coverage. FBref returned HTTP 403 here; do not bypass restrictions or assume its coverage.
@@ -158,6 +191,7 @@ The exact remaining external evidence is tracked in [missing-requirements.md](mi
 - T092/T093 may be authored independently after the relevant contracts and fixtures exist; T094 follows T070/T077/T085/T086; T095 follows US1–US4 and T092–T094; T096 follows T095.
 - US5 (T103–T110) follows the US1–US4 ranking surfaces and T094 so the visual system is applied once to the complete interface. T103 and T104 are independent; T105 depends on T104; T106 depends on T104/T105; T107 follows T105/T106; T108 follows T107; T109 follows T103 and T106–T108; T110 follows T109 and all US5 implementation tasks. T095/T096 validate the core feature; T110 is the final post-redesign validation against FR-025–FR-027/SC-012–SC-014.
 - Phase 9: T111 precedes T112/T113; T113 follows T112; T114 follows T113. Deliver and validate this independently of Phase 10.
+- Phase 10: T115–T118 may be written independently first. T119 follows T115/T116; T120 and T121 follow T119 and their respective backend tests; T122 follows T119 and the relevant frontend tests; T123 follows T120/T122, and T124 follows T121/T122. T125 follows T123/T124; T126 follows T120–T125. T111 and T118 both edit `frontend/tests/ui-ux.e2e.spec.ts`, so do not edit them concurrently.
 - T097 and T098 can proceed independently; T101 follows T097; T099 follows T101 and the relevant scoring engines; T100 follows T098 and T099. T102 follows the comparison logic in T100 and the ranking contracts/views. Reference comparison requires matching the official season, period and snapshot.
 - Avoid concurrent edits to `packages/contracts/src/api.ts`, `backend/src/api/app.ts`, `frontend/src/api/client.ts`, or `frontend/src/App.tsx`; story tasks sharing those files must be integrated sequentially.
 
@@ -169,4 +203,6 @@ The exact remaining external evidence is tracked in [missing-requirements.md](mi
 - The global club ranking MVP includes its own prior-window movement calculation; shared US4 movement across both club and association views remains future work. This is an internal milestone, not a complete release. Add expandable club details, then association ranking and tabs, then finish reliability and cross-cutting validation.
 - The Phase 3 synthetic MVP is implemented; its remaining validation gates are recorded in `mvp-completion.md`. Its result remains explicitly mock and assumption-dependent. T056 and real-data verification remain open.
 - Visual redesign is a separate P1 increment after the complete ranking views are implemented. The dark theme is the first-visit default; a persistent user control also provides light mode. Mobile must preserve the information rather than hide the five contributions behind page-level horizontal scrolling.
+- Deliver Phase 9 as the independently testable disclosure increment, then Phase 10 as the competition-detail increment; validate, document, commit and push each implementation phase separately.
+- Phase 10 test tasks T115–T118 target different files and can be prepared in parallel after Phase 9's T111 is complete. After the shared schedule contract is ready, the club and association backend aggregations T120/T121 and shared table work T122 can proceed independently; integrate each UI only after its data and the shared table are ready.
 - Real-data reconstruction and official verification are now tracked separately in T097–T100; live updates, cache deployment and MongoDB remain outside this task list. Native workflow execution is not assumed; follow project-local skill instructions and explicitly report whether native commands were actually invoked.

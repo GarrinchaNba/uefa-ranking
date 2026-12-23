@@ -1,5 +1,6 @@
 import type { AssociationSeasonDetailsResponse, RankingSnapshot } from '@uefa-ranking/contracts';
 import { decimalToMilli, milliToDecimal } from './decimal.js';
+import { competitionTables } from './competition-tables.js';
 
 type AssociationDetails = Omit<AssociationSeasonDetailsResponse, 'dataStatus'>;
 
@@ -81,10 +82,26 @@ export function associationSeasonDetails(
   }).sort((left, right) => left.competition.name.localeCompare(right.competition.name)
     || left.competition.id.localeCompare(right.competition.id));
 
+  const attributedEntries = new Map<string, AssociationDetails['groups'][number]['clubs'][number]['entries']>();
+  for (const group of groups) {
+    for (const club of group.clubs) {
+      attributedEntries.set(club.clubId, [...(attributedEntries.get(club.clubId) ?? []), ...club.entries]);
+    }
+  }
+
   return {
     season,
     association,
     groups,
+    tables: competitionTables(snapshot, seasonId, snapshot.clubSeasons
+      .filter((entry) => entry.seasonId === seasonId && entry.associationId === associationId)
+      .map(({ clubId }) => clubId), 'association',
+    snapshot.associationSeasons.some((entry) => entry.seasonId === seasonId
+      && entry.associationId === associationId && entry.awardStatus === 'available'
+      && entry.participantCount === members.size)
+      && snapshot.clubs.every((club) => snapshot.clubSeasons.some((entry) =>
+        entry.clubId === club.id && entry.seasonId === seasonId
+        && entry.associationId !== null && entry.participation !== 'unknown')), attributedEntries),
     explanation: groups.length === 0
       ? 'No participating clubs with a known association are available for this season.'
       : 'Competition subtotals show club-point awards attributed to that competition; they are not association coefficients.',

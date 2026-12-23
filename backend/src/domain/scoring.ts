@@ -116,14 +116,14 @@ export function scoreClubSeason(
       ruleId: award?.ruleId ?? scoringRule.id,
       sourceId: award?.sourceId ?? game.id,
     };
-    if (scoringRule.excludedStageGroups.includes(stage.group)) {
-      entries.push({ ...common, status: 'inapplicable', points: null, label: 'No club match points apply in this stage' });
-    } else if (game.status !== 'ratified' || game.homeScore === null || game.awayScore === null) {
+    if (game.status !== 'ratified' || game.homeScore === null || game.awayScore === null) {
       const pending = ['scheduled', 'postponed', 'in-progress'].includes(game.status);
       entries.push({
         ...common, status: pending ? 'pending' : 'unknown', points: null,
         label: pending ? 'Pending match result' : 'Unratified or unknown match result',
       });
+    } else if (scoringRule.excludedStageGroups.includes(stage.group)) {
+      entries.push({ ...common, status: 'inapplicable', points: null, label: 'No club match points apply in this stage' });
     } else {
       const clubScore = game.homeClubId === clubId ? game.homeScore : game.awayScore;
       const opponentScore = game.homeClubId === clubId ? game.awayScore : game.homeScore;

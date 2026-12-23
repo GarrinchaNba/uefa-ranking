@@ -1,9 +1,11 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { ClubRankingResponse, SeasonsResponse } from '@uefa-ranking/contracts';
 import { getClubRanking, getSeasons } from '../api/client.js';
 import { ClubDetails } from './ClubDetails.js';
 import { DataStatus } from './DataStatus.js';
 import { RankMovement } from './RankMovement.js';
+import { activateRow, isRowAction } from './row-interaction.js';
 
 type SortState = { seasonId: string; direction: 'asc' | 'desc' } | null;
 type Props = {
@@ -35,21 +37,46 @@ function AssociationAssumption({ club }: { club: ClubRow }) {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [pinned, setPinned] = useState(false);
-  if (!assumption) return null;
-  const open = hovered || focused || pinned;
+  const anchor = useRef<HTMLSpanElement>(null);
+  const tooltip = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState({ left: 8, top: 8 });
+  const open = !!assumption && (hovered || focused || pinned);
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    const update = () => {
+      if (!anchor.current || !tooltip.current) return;
+      const rect = anchor.current.getBoundingClientRect();
+      const box = tooltip.current.getBoundingClientRect();
+      const left = Math.max(8, Math.min(rect.left, window.innerWidth - box.width - 8));
+      const top = rect.bottom + 8 + box.height <= window.innerHeight
+        ? rect.bottom + 8 : Math.max(8, rect.top - box.height - 8);
+      setPosition({ left, top });
+    };
+    update();
+    window.addEventListener('resize', update);
+    window.addEventListener('scroll', update, true);
+    return () => {
+      window.removeEventListener('resize', update);
+      window.removeEventListener('scroll', update, true);
+    };
+  }, [open]);
+  if (!assumption) return <span className="coefficient-value">{club.coefficient ?? 'Unavailable'}</span>;
   return (
-    <span className="assumption-disclosure"
-      onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHovered(true); }}
-      onPointerLeave={(event) => { if (event.pointerType === 'mouse') setHovered(false); }}
-    >
-      <button
-        type="button"
-        className="assumption-indicator"
-        aria-label={`Association coefficient assumption for ${club.name}`}
-        aria-describedby={id}
+    <>
+      <span
+        ref={anchor}
+        className="coefficient-value assumption-indicator"
+        data-row-ignore
+        role="button"
+        tabIndex={0}
+        aria-label={`${club.coefficient ?? 'Unavailable'}, association coefficient assumption for ${club.name}`}
+        aria-describedby={open ? id : undefined}
+        onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHovered(true); }}
+        onPointerLeave={(event) => { if (event.pointerType === 'mouse') setHovered(false); }}
         onFocus={() => setFocused(true)}
         onBlur={() => { setFocused(false); setPinned(false); }}
-        onClick={() => {
+        onClick={(event) => {
+          event.stopPropagation();
           if (pinned) {
             setHovered(false);
             setFocused(false);
@@ -59,17 +86,22 @@ function AssociationAssumption({ club }: { club: ClubRow }) {
           }
         }}
         onKeyDown={(event) => {
+          event.stopPropagation();
           if (event.key === 'Escape') {
             setHovered(false);
             setFocused(false);
             setPinned(false);
+          } else if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            setPinned((value) => !value);
           }
         }}
-      >*</button>
-      <span id={id} role="tooltip" className="assumption-tooltip" hidden={!open}>
+      >{club.coefficient ?? 'Unavailable'}*</span>
+      {open && createPortal(<div ref={tooltip} id={id} role="tooltip" className="assumption-tooltip"
+        style={{ left: position.left, top: position.top }}>
         {assumption.message} Missing values use zero; known partial values use their reported fixture value.
-      </span>
-    </span>
+      </div>, document.body)}
+    </>
   );
 }
 
@@ -95,6 +127,12 @@ export function ClubRanking({ availableSeasons, selectedSeasonId, onSelectedSeas
   const [sort, setSort] = useState<SortState>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const toggle = (id: string) => setExpanded((current) => {
+    const next = new Set(current);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
 
   useEffect(() => {
     let active = true;
@@ -118,6 +156,7 @@ export function ClubRanking({ availableSeasons, selectedSeasonId, onSelectedSeas
     setError(null);
     setRanking(null);
     setSort(null);
+    setExpanded(new Set());
     getClubRanking(seasonId).then((response) => {
       if (!active) return;
       if (response.season.id !== seasonId) throw new Error('The server returned a different ranking period');
@@ -221,12 +260,16 @@ export function ClubRanking({ availableSeasons, selectedSeasonId, onSelectedSeas
                 </thead>
                 <tbody>
                   {rows.map((club) => (
-                    <tr key={club.clubId} className="border-t align-top">
+                    <Fragment key={club.clubId}>
+                    <tr className="border-t align-top ranking-row" tabIndex={0}
+                      aria-expanded={expanded.has(`table:${club.clubId}`)}
+                      aria-controls={expanded.has(`table:${club.clubId}`) ? `club-details-${club.clubId}-table` : undefined}
+                      onClick={(event) => { if (isRowAction(event)) toggle(`table:${club.clubId}`); }}
+                      onKeyDown={(event) => activateRow(event, () => toggle(`table:${club.clubId}`))}>
                         <td>{club.rank ?? (club.rankStatus === 'unresolved' ? 'Tie unresolved' : 'Unavailable')}</td>
                         <td><RankMovement movement={club.movement} /></td>
                         <th scope="row">
                           <span className="block">{club.name}</span>
-                          <ClubDetails clubId={club.clubId} clubName={club.name} seasonId={ranking.season.id} idSuffix="table" />
                         </th>
                         <td>{club.association?.name ?? 'Unknown'}</td>
                         {club.contributions.map((contribution) => (
@@ -242,22 +285,29 @@ export function ClubRanking({ availableSeasons, selectedSeasonId, onSelectedSeas
                               : club.minimumApplied === false ? <span className="partial-label"> (not applied)</span> : ''}
                           </td>
                           <td>
-                            <span className="coefficient-value">{club.coefficient ?? 'Unavailable'}</span>
                             <AssociationAssumption club={club} />
                             {visibleReasons(club).map((reason) => <p className="reason-text" key={reason}>{reason}</p>)}
                             {club.status === 'incomplete' && <span className="partial-label">Incomplete</span>}
                           </td>
                       </tr>
+                      {expanded.has(`table:${club.clubId}`) && <tr className="ranking-detail-row"><td colSpan={ranking.seasons.length + 7}>
+                        <ClubDetails clubId={club.clubId} clubName={club.name} seasonId={ranking.season.id}
+                          panelId={`club-details-${club.clubId}-table`} />
+                      </td></tr>}
+                    </Fragment>
                   ))}
                 </tbody>
               </table>
             </div>
             <div className="ranking-cards">
               {rows.map((club) => (
-                <article className="ranking-card" key={club.clubId} aria-label={`${club.name} ranking details`}>
+                <article className="ranking-card" key={club.clubId} aria-label={`${club.name} ranking details`}
+                  onClick={(event) => { if (isRowAction(event)) toggle(`card:${club.clubId}`); }}>
                   <div className="ranking-card-heading">
                     <div className="ranking-card-identity">
-                      <h3>{club.name}</h3>
+                      <h3><button className="card-row-toggle" type="button" aria-expanded={expanded.has(`card:${club.clubId}`)}
+                        aria-controls={expanded.has(`card:${club.clubId}`) ? `club-details-${club.clubId}-card` : undefined}
+                        onClick={() => toggle(`card:${club.clubId}`)}>{club.name}</button></h3>
                       <p>{club.association?.name ?? 'Unknown association'}</p>
                     </div>
                     <div className="ranking-card-rank">
@@ -291,14 +341,15 @@ export function ClubRanking({ availableSeasons, selectedSeasonId, onSelectedSeas
                     </div>
                     <div className="contribution-item contribution-item-primary">
                       <dt>Final coefficient</dt>
-                      <dd>{club.coefficient ?? 'Unavailable'} <AssociationAssumption club={club} /></dd>
+                      <dd><AssociationAssumption club={club} /></dd>
                     </div>
                   </dl>
                   <p className="partial-label">Status: {club.status}</p>
                   {visibleReasons(club).map((reason) => <p className="reason-text" key={reason}>{reason}</p>)}
-                  <div className="card-detail-action">
-                    <ClubDetails clubId={club.clubId} clubName={club.name} seasonId={ranking.season.id} idSuffix="card" />
-                  </div>
+                  {expanded.has(`card:${club.clubId}`) && <div className="card-detail-action" data-row-ignore>
+                    <ClubDetails clubId={club.clubId} clubName={club.name} seasonId={ranking.season.id}
+                      panelId={`club-details-${club.clubId}-card`} />
+                  </div>}
                 </article>
               ))}
             </div>
