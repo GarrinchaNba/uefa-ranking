@@ -175,6 +175,7 @@ The exact remaining external evidence is tracked in [missing-requirements.md](mi
 ## Real-data reconstruction and reference verification
 
 - [ ] T097 Establish an accessible, authorized match-results source with qualifying, results and stages for the target seasons and competitions; establish complete participant, membership, advancement, placement and divisor-exception coverage. FBref returned HTTP 403 here; do not bypass restrictions or assume its coverage.
+  RSSSF and CC0 openfootball are useful partial historical sources; neither establishes complete target-season coverage. Kassies rights and current-data completeness remain unresolved; see research.
 - [ ] T098 Obtain readable official UEFA club and association coefficients with explicit season, period, snapshot and entity identity; establish coverage and provenance independently of the reconstructed inputs.
 - [ ] T099 Build and test a source adapter and rule-based reconstruction using the shared provider and period-specific scoring engines, preserving attribution and unknown/partial states. Do not label synthetic fixtures as historical data.
 - [ ] T100 Compare every reconstructed entity and period designated verified against the corresponding official value at UEFA precision; report missing values, missing entities and differences without success-shaped fallbacks. Include regression cases for qualifying, bonuses, guarantees, transfers and divisor exceptions.

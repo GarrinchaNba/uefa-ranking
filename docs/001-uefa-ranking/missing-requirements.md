@@ -50,6 +50,8 @@ For T097/T101 and real-data reconstruction:
 - Reconcile RSSSF, Kassies and UEFA club names to stable club IDs using documented aliases. Resolve association labels and transfers by season; ambiguous identities must remain unresolved rather than be guessed.
 - Record each association's participating clubs, eligible awards and divisor for every association-season. Preserve non-replacement entitlement/reason evidence.
 - Confirm each retained source's reuse/archival terms before using it as a redistributable fixture or input.
+- The openfootball CC0 archive has candidate files for all three competitions in 2024/25, but lacks qualifying files in 2023/24, two main-competition files in 2025/26 and a 2026/27 directory at the inspected revision. Verify completeness and reconcile identities before using it; retain attribution and source revision.
+- The already tracked Kassies HTML and derived CSV have unconfirmed redistribution rights; establish those rights before distributing them or retaining additional copies.
 
 ## Remaining work by task group
 
