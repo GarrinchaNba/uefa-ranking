@@ -83,7 +83,7 @@ Validation run after Phase 10 completion:
 | Command | Result |
 |---|---|
 | `npm run build` | Passed |
-| `npm test` | Passed: 17 backend test files / 90 tests; 10 frontend test files / 31 tests |
+| `npm test` | Passed: 17 backend test files / 90 tests; 9 frontend test files / 26 tests |
 | `npm run test:e2e` | Passed: 24 journeys across Chromium, Firefox and Brave |
 | Dedicated association-detail component test | Passed |
 
